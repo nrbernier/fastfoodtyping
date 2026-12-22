@@ -1,4 +1,7 @@
-// Dish, drink, pot and cover drawings as SVG markup. BootScene rasterizes
+import { MORE_DISHES } from './dishArtMore';
+import { GARNISH, GARNISH_VIEWBOX, TWIST_ART, TWIST_VIEWBOX, type GarnishKind } from './dishTwists';
+
+// Dish, drink and pot drawings as SVG markup. BootScene rasterizes
 // each into a texture. Dishes are drawn centred on (0,0) in a -40 -36 80 56
 // box, with the plate or base around y = 12.
 
@@ -12,14 +15,10 @@ const PLATE = `<ellipse cx="2" cy="14" rx="32" ry="8" fill="#26221e" opacity=".1
 const SAUCER = `<ellipse cx="2" cy="15" rx="22" ry="5" fill="#26221e" opacity=".18"/><ellipse cx="0" cy="13" rx="22" ry="5.5" fill="#fffdf6" ${SW}/><ellipse cx="0" cy="12.5" rx="13" ry="2.8" fill="none" stroke="#d9d1c2" stroke-width="1"/>`;
 const CIRCLE_SHADOW = (rx: number) => `<ellipse cx="2" cy="15" rx="${rx}" ry="3.5" fill="#26221e" opacity=".18"/>`;
 
-/** The everyday dishes and drinks; weird tier-3 dishes use the cloche instead. */
-export const DISH_KINDS = ['burger', 'fries', 'eggs', 'stack', 'pie', 'bowl', 'sandwich', 'dinner', 'sundae', 'shake', 'soda', 'coffee'] as const;
-export type DishKind = (typeof DISH_KINDS)[number];
-
 /** Drinks stand in glasses or cups; they slide faster and slosh to a stop. */
-export const DRINKS: ReadonlySet<DishKind> = new Set<DishKind>(['shake', 'soda', 'coffee']);
+const DRINK_KINDS = ['shake', 'soda', 'coffee', 'juice', 'milk', 'tea'];
 
-export const DISH_SVG: Record<DishKind, string> = {
+const BASIC_DISHES = {
   // Burger
   burger: `${PLATE}
     <path d="M-17 9 q0 -5 5 -5 h24 q5 0 5 5 q-17 4 -34 0z" fill="#e2a656" ${SW}/>
@@ -146,17 +145,11 @@ export const DISH_SVG: Record<DishKind, string> = {
     <path d="M-4 -12 q-3 -4 0 -8 q3 -4 0 -8 M5 -12 q3 -4 0 -8" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85"/>`,
 };
 
-// Weird tier-3 dishes come out under a silver cloche; when the lid lifts,
-// smoke in the dish's colour fills the plate.
-const DOME = (rx: number, h: number, y: number) => `M${-rx} ${y} C${-rx} ${y - h} ${rx} ${y - h} ${rx} ${y} A${rx} ${rx / 4} 0 0 1 ${-rx} ${y} z`;
-export const CLOCHE_BASE_SVG = PLATE;
-export const CLOCHE_LID_SVG = `<path d="${DOME(23, 34, 9)}" fill="#c9cfd4" ${SW}/>
-      <path d="M-15 -2 q2 -10 11 -13" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-      <path d="M-23 9 A23 5.75 0 0 0 23 9" fill="none" stroke="#26221e" stroke-width="5"/><path d="M-23 9 A23 5.75 0 0 0 23 9" fill="none" stroke="#aeb6bc" stroke-width="2.6"/>
-      <ellipse cx="0" cy="-17" rx="4" ry="2.4" fill="#aeb6bc" ${sw(1.4)}/>`;
-
-export const SMOKE_COLORS = { green: 0x9be07a, purple: 0xc39be6, orange: 0xf4a259, pink: 0xf5a3c7, blue: 0x9fd3f0 } as const;
-export type SmokeColor = keyof typeof SMOKE_COLORS;
+/** Every dish and drink on the menu. */
+export const DISH_SVG = { ...BASIC_DISHES, ...MORE_DISHES };
+export type DishKind = keyof typeof DISH_SVG;
+export const DISH_KINDS = Object.keys(DISH_SVG) as DishKind[];
+export const DRINKS: ReadonlySet<DishKind> = new Set(DRINK_KINDS as DishKind[]);
 
 /** Red enamel stockpot seen edge-on, so nothing inside shows. Box: 0 0 84 64. */
 export const POT_SVG = `<defs><linearGradient id="red" x1="0" x2="1"><stop offset="0" stop-color="#e2513d"/><stop offset=".7" stop-color="#c8392a"/><stop offset="1" stop-color="#9c2a1f"/></linearGradient>
@@ -187,8 +180,8 @@ export function kitchenArt(): Array<{ key: string; svg: string }> {
   const S = ART_SCALE;
   return [
     ...DISH_KINDS.map((k) => ({ key: dishTextureKey(k), svg: svgDocument(DISH_SVG[k], DISH_VIEWBOX, S) })),
-    { key: CLOCHE_BASE_KEY, svg: svgDocument(CLOCHE_BASE_SVG, DISH_VIEWBOX, S) },
-    { key: CLOCHE_LID_KEY, svg: svgDocument(CLOCHE_LID_SVG, DISH_VIEWBOX, S) },
+    ...Object.entries(GARNISH).map(([k, svg]) => ({ key: garnishKey(k as GarnishKind), svg: svgDocument(svg, GARNISH_VIEWBOX, S) })),
+    ...Object.entries(TWIST_ART).map(([k, svg]) => ({ key: twistKey(k as keyof typeof TWIST_ART), svg: svgDocument(svg, TWIST_VIEWBOX, S) })),
     { key: POT_KEY, svg: svgDocument(POT_SVG, [0, 0, 84, 64], S) },
     { key: BURNER_KEY, svg: svgDocument(BURNER_SVG, [0, 0, 84, 14], S) },
     { key: FLAME_KEY, svg: svgDocument(FLAME_SVG, [0, 0, 8, 12], S) },
@@ -196,8 +189,8 @@ export function kitchenArt(): Array<{ key: string; svg: string }> {
 }
 
 export const dishTextureKey = (k: DishKind) => `dish-${k}`;
-export const CLOCHE_BASE_KEY = 'cloche-base';
-export const CLOCHE_LID_KEY = 'cloche-lid';
+export const garnishKey = (k: GarnishKind) => `garnish-${k}`;
+export const twistKey = (k: keyof typeof TWIST_ART) => `twist-${k}`;
 export const POT_KEY = 'stockpot';
 export const BURNER_KEY = 'burner';
 export const FLAME_KEY = 'flame';

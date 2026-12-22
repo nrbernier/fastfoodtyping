@@ -2,12 +2,13 @@ import Phaser from 'phaser';
 import type { Order } from '../core/types';
 import { COLORS, FONTS } from './theme';
 import {
-  ART_SCALE, BURNER_KEY, kitchenArt, CLOCHE_BASE_KEY, CLOCHE_LID_KEY, DRINKS, dishTextureKey, FLAME_KEY, POT_KEY, SMOKE_COLORS,
+  ART_SCALE, BURNER_KEY, DRINKS, dishTextureKey, FLAME_KEY, garnishKey, kitchenArt, POT_KEY, twistKey,
 } from './dishArt';
+import type { GarnishKind, TWIST_ART, TwistKind } from './dishTwists';
 import { servingFor } from './dishes';
 import { play } from './sound';
 
-/** Rasterize every kitchen drawing (dishes, pot, cloche) into a texture. */
+/** Rasterize every kitchen drawing (dishes, garnishes, pot) into a texture. */
 export function loadKitchenArt(scene: Phaser.Scene): Promise<unknown> {
   return Promise.allSettled(kitchenArt().map(({ key, svg }) => {
     if (scene.textures.exists(key)) return Promise.resolve();
@@ -38,14 +39,16 @@ export interface KitchenLayout {
 
 /** Drawing units → screen px for the pot (84 units wide) and dishes (80 units wide). */
 const POT_UNITS_PX = 1.5;
-const DISH_UNITS_PX = 0.85;
+const DISH_UNITS_PX = 1.2;
+/** Lifts the drawings so plates rest on the lane line (their plate is 20 units below centre), in art px. */
+const PLATE_LIFT = -6 * ART_SCALE;
+const FOOD_TOPS = new Map<string, number>();
 
 /**
  * The red enamel stockpot on its burner in the front panel. Finished words
  * fall in behind the rim and the pot answers with a jolt and a puff of steam;
  * served orders come up on the counter above it and slide along the back of
- * the counter to their customer. Weird dishes ride under a silver cloche whose
- * lid tips up in a puff of coloured smoke.
+ * the counter to their customer.
  */
 export class Kitchen {
   private pot: Phaser.GameObjects.Image;
@@ -161,48 +164,33 @@ export class Kitchen {
 
   /**
    * Bring the order up on the counter above the pot and slide it along the
-   * back of the counter to `targetX`. `onArrive` fires once it has settled
-   * (and for a mystery dish, once the lid is off).
+   * back of the counter to `targetX`. A weird dish then shows what is odd about
+   * it: its ingredient peeks out and its preparation plays. `onArrive` fires
+   * once that is done.
    */
-  serve(order: Pick<Order, 'text' | 'tier' | 'exact' | 'fingers'>, targetX: number, onArrive?: () => void) {
+  serve(order: Pick<Order, 'text' | 'tier' | 'exact' | 'fingers' | 'lang'>, targetX: number, onArrive?: () => void) {
     const serving = servingFor(order);
     const { potX, laneY } = this.layout;
-    const s = this.dishScale;
-    const parts: Phaser.GameObjects.GameObject[] = [];
-    let lid: Phaser.GameObjects.Image | undefined;
-    let smoke: Phaser.GameObjects.Container | undefined;
-    if (serving.kind === 'dish') {
-      // A Finger-Counter gets as many as he held up: an overlapping row, front
-      // plates a touch lower so the row reads as sitting on the counter.
-      const n = order.fingers ?? 1;
-      for (let i = 0; i < n; i++) {
-        const img = this.scene.add.image(0, 0, dishTextureKey(serving.dish));
-        const step = img.width * 0.55;
-        img.setPosition((i - (n - 1) / 2) * step, (i % 2) * 4 * ART_SCALE);
-        parts.push(img);
-      }
-    } else {
-      parts.push(this.scene.add.image(0, 0, CLOCHE_BASE_KEY));
-      smoke = this.smokeCloud(SMOKE_COLORS[serving.smoke]).setScale(0.3).setAlpha(0);
-      lid = this.scene.add.image(0, 0, CLOCHE_LID_KEY);
-      parts.push(smoke, lid);
+    // A Finger-Counter gets as many as he held up: an overlapping row, front
+    // plates a touch lower so the row reads as sitting on the counter.
+    const n = order.fingers ?? 1;
+    const s = this.dishScale * (n > 2 ? 0.75 : 1);
+    const key = dishTextureKey(serving.dish);
+    const foods: Phaser.GameObjects.Image[] = [];
+    for (let i = 0; i < n; i++) {
+      const img = this.scene.add.image(0, 0, key);
+      img.setPosition((i - (n - 1) / 2) * img.width * 0.55, PLATE_LIFT + (i % 2) * 4 * ART_SCALE);
+      foods.push(img);
     }
-    // Dish art is centred on (0,0) with the plate around y = 12 of a 56-unit box.
-    const dish = this.scene.add.container(potX, laneY + 14 * this.layout.scale, parts)
+    const dish = this.scene.add.container(potX, laneY + 14 * this.layout.scale, foods)
       .setScale(s).setAlpha(0).setDepth(this.depths.lane);
+    const act = serving.kind === 'weird' ? this.dressUp(dish, foods[0], serving) : undefined;
     // Keep a wide row of plates on screen at the end seats.
-    const half = (dish.getBounds().width || 0) / 2;
+    const half = (n * 0.55 + 0.45) * foods[0].width * s / 2;
     const screenW = this.scene.scale.width;
     if (half * 2 < screenW) targetX = Phaser.Math.Clamp(targetX, half + 4, screenW - half - 4);
-    const drink = serving.kind === 'dish' && DRINKS.has(serving.dish);
+    const drink = DRINKS.has(serving.dish);
     const dir = Math.sign(targetX - potX) || 1;
-    const settle = () => {
-      if (!lid || !smoke) return onArrive?.();
-      play('lid');
-      this.scene.tweens.add({ targets: lid, x: 18 * ART_SCALE, y: -40 * ART_SCALE, angle: 24, duration: 260, ease: 'Quad.Out' });
-      this.scene.tweens.add({ targets: lid, alpha: 0, delay: 500, duration: 300 });
-      this.scene.tweens.add({ targets: smoke, scale: 1, alpha: 1, duration: 280, ease: 'Back.Out', onComplete: () => onArrive?.() });
-    };
     this.scene.tweens.chain({
       targets: dish,
       tweens: [
@@ -210,21 +198,139 @@ export class Kitchen {
         { x: targetX + dir * (drink ? 6 : 3) * this.layout.scale, duration: drink ? 300 : 420, ease: 'Quad.Out' },
         { x: targetX, duration: drink ? 160 : 90, ease: drink ? 'Back.Out' : 'Sine.Out' },
       ],
-      onComplete: settle,
+      onComplete: () => {
+        if (!act) return onArrive?.();
+        play('swap');
+        act();
+        this.scene.time.delayedCall(320, () => onArrive?.());
+      },
     });
-    // Clear the counter once the customer has had it.
+    // Clear the counter once the customer has had it; a weird one is worth a longer look.
     this.scene.tweens.add({
-      targets: dish, alpha: 0, delay: 1700, duration: 300,
-      onComplete: () => dish.destroy(),
+      targets: dish, alpha: 0, delay: act ? 2500 : 1700, duration: 300,
+      onComplete: () => {
+        for (const o of [dish, ...dish.list]) this.scene.tweens.killTweensOf(o);
+        dish.destroy();
+      },
     });
   }
 
-  /** Coloured smoke that fills the plate when the cloche comes off (in art pixels). */
-  private smokeCloud(color: number): Phaser.GameObjects.Container {
+  /** Top of the food in a dish drawing, in art px from the image's centre, read off its pixels once. */
+  private foodTop(food: Phaser.GameObjects.Image): number {
+    const key = food.texture.key;
+    let top = FOOD_TOPS.get(key);
+    if (top === undefined) {
+      top = 0;
+      for (let y = 0; y < food.height; y += 2) {
+        if ([-12, 0, 12].filter((dx) => (this.scene.textures.getPixelAlpha(food.width / 2 + dx, y, key) ?? 0) > 200).length > 1) {
+          top = y - food.height / 2;
+          break;
+        }
+      }
+      FOOD_TOPS.set(key, top);
+    }
+    return top;
+  }
+
+  /**
+   * Prepare a weird dish: hide its garnish inside, set colour and size, and
+   * return the little act to play once it has been set down.
+   */
+  private dressUp(dish: Phaser.GameObjects.Container, food: Phaser.GameObjects.Image, { garnish, twist }: { garnish?: GarnishKind; twist?: TwistKind }): () => void {
+    const { scene } = this;
     const A = ART_SCALE;
-    const puffs = [[-16, 6, 9], [16, 6, 9], [-8, 0, 11], [9, -1, 11], [0, -8, 12], [0, 7, 12]].map(([x, y, r]) =>
-      this.scene.add.circle(x * A, y * A, r * A, color, 1).setStrokeStyle(A, COLORS.darkHex, 0.35),
-    );
-    return this.scene.add.container(0, 0, puffs);
+    const top = food.y + this.foodTop(food);
+    const acts: Array<() => void> = [];
+    const loop = (targets: object, props: object, duration: number) =>
+      scene.tweens.add({ targets, ...props, duration, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    /** A drawing that pops up from nothing at (x, y). */
+    const prop = (kind: keyof typeof TWIST_ART, x: number, y: number, size: number, then?: (img: Phaser.GameObjects.Image) => void) => {
+      const img = scene.add.image(x, y, twistKey(kind)).setScale(0);
+      dish.add(img);
+      acts.push(() => {
+        scene.tweens.add({ targets: img, scale: size, duration: 220, ease: 'Back.Out', onComplete: () => then?.(img) });
+      });
+    };
+
+    if (garnish) {
+      const img = scene.add.image(twist === 'eyes' ? 13 * A : 5 * A, top + 9 * A, garnishKey(garnish)).setOrigin(0.5, 0.95).setScale(0.85, 0);
+      dish.addAt(img, 0); // behind the food, so it comes out of it
+      acts.push(() => {
+        scene.tweens.add({ targets: img, scaleY: 0.85, duration: 260, ease: 'Back.Out' });
+        img.setAngle(-5);
+        loop(img, { angle: 6 }, 480);
+      });
+    }
+
+    switch (twist) {
+      case 'eyes':
+        prop('eyes', -5 * A, top + 7 * A, 0.8, (img) => scene.tweens.add({ targets: img, scaleY: 0.1, duration: 70, yoyo: true, repeat: 1, repeatDelay: 650, delay: 350 }));
+        break;
+      case 'ghost':
+        prop('ghost', -15 * A, top + 2 * A, 0.8, (img) => {
+          scene.tweens.add({ targets: img, y: img.y - 13 * A, duration: 1500, ease: 'Sine.Out' });
+          loop(img, { x: img.x + 5 * A }, 520);
+        });
+        break;
+      case 'gold':
+      case 'sparkle':
+        if (twist === 'gold') food.setTint(0xffd966);
+        for (const [i, [x, y]] of [[-17, 4], [15, -1], [2, 14]].entries()) {
+          prop('sparkle', x * A, top + y * A, 0.55, (img) => loop(img, { scale: 0.15, angle: 45 }, 380 + i * 90));
+        }
+        break;
+      case 'flame':
+        for (const x of [-12, 11]) prop('flame', x * A, top + 1 * A, 0.62, (img) => loop(img, { scaleY: 0.45, scaleX: 0.68 }, 150 + x * 2));
+        break;
+      case 'icicles':
+        food.setTint(0xbfe4f2);
+        prop('icicles', 0, top + 7 * A, 0.85);
+        break;
+      case 'float':
+        acts.push(() => {
+          const all = [...dish.list] as Phaser.GameObjects.Image[];
+          for (const o of all) scene.tweens.add({ targets: o, y: o.y - 13 * A, duration: 420, ease: 'Back.Out' });
+          scene.time.delayedCall(430, () => { if (dish.active) loop(dish, { y: dish.y + 4 * this.layout.scale }, 460); });
+        });
+        break;
+      case 'wobble':
+        acts.push(() => {
+          food.setAngle(-4);
+          loop(food, { angle: 4, scaleY: 0.92 }, 130);
+        });
+        break;
+      case 'glow':
+        acts.push(() => {
+          const pulse = scene.tweens.addCounter({
+            from: 0, to: 1, duration: 420, yoyo: true, repeat: -1,
+            onUpdate: (t) => {
+              if (!food.active) return void pulse.stop();
+              const v = t.getValue() ?? 0;
+              food.setTint(Phaser.Display.Color.GetColor(255 - 95 * v, 255, 255 - 140 * v));
+            },
+          });
+        });
+        break;
+      case 'burnt':
+        food.setTint(0x8f7a6a);
+        acts.push(() => this.puff(dish.x, dish.y + top * dish.scale));
+        break;
+      case 'giant':
+        acts.push(() => scene.tweens.add({ targets: dish, scale: dish.scale * 1.4, y: dish.y - 8 * this.layout.scale, duration: 300, ease: 'Back.Out' }));
+        break;
+      case 'invisible':
+        acts.push(() => scene.tweens.add({ targets: food, alpha: 0.22, duration: 300 }));
+        break;
+    }
+    return () => acts.forEach((act) => act());
+  }
+
+  /** A wisp of smoke off a burnt dish. */
+  private puff(x: number, y: number) {
+    const s = this.layout.scale;
+    for (let i = 0; i < 3; i++) {
+      const c = this.scene.add.circle(x + (i - 1) * 7 * s, y, 5 * s, 0x6b645c, 0.55).setDepth(this.depths.lane + 0.1);
+      this.scene.tweens.add({ targets: c, y: y - (24 + i * 7) * s, scale: 1.8, alpha: 0, delay: i * 160, duration: 900, ease: 'Sine.Out', onComplete: () => c.destroy() });
+    }
   }
 }

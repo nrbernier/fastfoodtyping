@@ -1,4 +1,5 @@
-"""Render the app icons: Hot Dog Hank mid-bite on a mustard starburst.
+"""Render the app icons in the game's calm look: Hot Dog Hank mid-bite at the
+counter, clean ink on warm paper against the teal wall.
 
 The scan trims the back of Hank's head, so he runs off the left edge of the
 icon, where the cut lines up with the border.
@@ -7,7 +8,6 @@ Usage: python3 tools/make-icons.py
 Writes public/icon-{512,192}.png, icon-maskable-512.png, apple-touch-icon.png
 and favicon-32.png.
 """
-import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -16,41 +16,45 @@ ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / 'public'
 SIZE = 1024  # drawn large, then scaled down for each output
 
-RED = (214, 59, 42)
-MUSTARD = (227, 165, 28)
-MUSTARD_LIGHT = (240, 189, 61)
-INK = (38, 34, 30)
-CREAM = (244, 232, 207)
+# the colours of src/ui/calmArt.ts
+WALL_TOP, WALL_LOW = (47, 127, 123), (74, 157, 150)
+COUNTER_TOP, COUNTER_LOW = (230, 216, 186), (243, 233, 210)
+RED = (201, 65, 47)
+INK, PAPER = (38, 34, 31), (250, 242, 224)
 
 
-def starburst(draw, cx, cy, r, spikes, fill, inner=0.8):
-    pts = []
-    for i in range(spikes * 2):
-        a = i / (spikes * 2) * math.tau - math.pi / 2
-        rr = r if i % 2 == 0 else r * inner
-        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
-    draw.polygon(pts, fill=fill)
-
-
-def render(art_scale=1.0, art_dx=0, art_dy=0):
-    """Full-bleed artwork; `art_scale` shrinks Hank toward the centre (for maskable icons)."""
-    img = Image.new('RGB', (SIZE, SIZE), RED)
+def gradient(img, y0, y1, a, b):
     d = ImageDraw.Draw(img)
-    starburst(d, SIZE * 0.52, SIZE * 0.46, SIZE * 0.52, 20, MUSTARD)
-    starburst(d, SIZE * 0.52, SIZE * 0.46, SIZE * 0.36, 20, MUSTARD_LIGHT, inner=0.86)
-    # checkerboard floor
-    band = int(SIZE * 0.14)
-    n = 8
-    for i in range(n):
-        d.rectangle([i * SIZE / n, SIZE - band, (i + 1) * SIZE / n, SIZE], fill=CREAM if i % 2 else INK)
+    for y in range(int(y0), int(y1)):
+        t = (y - y0) / max(1, y1 - y0)
+        d.line([(0, y), (SIZE, y)], fill=tuple(round(p + (q - p) * t) for p, q in zip(a, b)))
+
+
+def clean_hank(height):
+    """Hank enlarged, then snapped back to crisp dark ink on even paper."""
     hank = Image.open(PUBLIC / 'characters' / 's-07-056.png').convert('RGBA')
-    h = int(SIZE * 0.86 * art_scale)
-    w = round(hank.width * h / hank.height)
-    hank = hank.resize((w, h), Image.LANCZOS)
+    hank = hank.resize((round(hank.width * height / hank.height), height), Image.LANCZOS)
+    grey = hank.convert('L')
+    alpha = hank.getchannel('A').point(lambda a: max(0, min(255, round((a - 96) * 4))))
+    mask = grey.point(lambda v: max(0, min(255, round((v - 112) * 4))))  # 0 ink, 255 paper
+    out = Image.composite(Image.new('RGB', hank.size, PAPER), Image.new('RGB', hank.size, INK), mask)
+    out.putalpha(alpha)
+    return out
+
+
+def render(art_scale=1.0, counter=0.15):
+    """Full-bleed artwork; `art_scale` shrinks Hank toward the counter (for maskable icons)."""
+    img = Image.new('RGB', (SIZE, SIZE), WALL_LOW)
+    top = SIZE * (1 - counter)
+    gradient(img, 0, top, WALL_TOP, WALL_LOW)
+    hank = clean_hank(int(SIZE * 0.84 * art_scale))
     # left edge (the trimmed back of his head) flush with the icon's left border
-    x = int(art_dx)
-    y = int(SIZE - band * 0.55 - h + art_dy)
-    img.paste(hank, (x, y), hank)
+    img.paste(hank, (0, int(top + SIZE * 0.035 - hank.height)), hank)
+    edge = SIZE * 0.035
+    gradient(img, top, SIZE, COUNTER_TOP, COUNTER_LOW)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, top, SIZE, top + 5], fill=INK)
+    d.rectangle([0, SIZE - edge * 1.6, SIZE, SIZE], fill=RED)
     return img
 
 
@@ -65,6 +69,6 @@ if __name__ == '__main__':
     save(full, 192, 'icon-192.png')
     save(full, 180, 'apple-touch-icon.png')
     save(full, 32, 'favicon-32.png')
-    # Android crops maskable icons to a circle or squircle: Hank a little smaller so his
-    # face stays inside, still flush left so the mask hides the trimmed edge.
-    save(render(art_scale=0.88, art_dy=-SIZE * 0.03), 512, 'icon-maskable-512.png')
+    # Android crops maskable icons to a circle or squircle: a smaller Hank on a deeper
+    # counter keeps his face inside, still flush left so the mask hides the trimmed edge.
+    save(render(art_scale=0.84, counter=0.2), 512, 'icon-maskable-512.png')

@@ -17,8 +17,8 @@ export default defineConfig({
         name: 'Short-Order Hero',
         short_name: 'ShortOrder',
         description: "A 50's diner typing arcade game — type fast, serve weird.",
-        theme_color: '#d63b2a',
-        background_color: '#f4e8cf',
+        theme_color: '#2f7f7b',
+        background_color: '#2f7f7b',
         display: 'standalone',
         // Hot Dog Hank; regenerate with `python3 tools/make-icons.py`.
         icons: [

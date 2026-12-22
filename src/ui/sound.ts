@@ -2,7 +2,7 @@
 // load: typewriter clacks, a buzz for a wrong key, a plop and sizzle when a
 // word lands in the pot, the service bell, the register, a walkout grumble.
 
-type Cue = 'key' | 'mistake' | 'plop' | 'bell' | 'register' | 'grumble' | 'lid' | 'coin' | 'rush' | 'cheer' | 'swap';
+type Cue = 'key' | 'mistake' | 'plop' | 'bell' | 'register' | 'grumble' | 'coin' | 'rush' | 'cheer' | 'swap';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -103,10 +103,6 @@ export function play(cue: Cue): void {
     case 'grumble':
       tone('sawtooth', 160, t, 0.45, 0.1, 70);
       tone('sawtooth', 120, t + 0.05, 0.45, 0.07, 60);
-      break;
-    case 'lid':
-      tone('triangle', 2400, t, 0.35, 0.08, 2200);
-      hiss(t, 0.3, 0.06, 'highpass', 3000);
       break;
     case 'coin':
       tone('square', 988, t, 0.07, 0.06);
