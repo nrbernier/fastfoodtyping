@@ -4,6 +4,10 @@ import type { ShiftConfig, ShiftResult } from '../../core/types';
 import { SaveStore, safeLocalStorage } from '../../persistence/storage';
 import { COLORS, FONTS, makeButton } from '../theme';
 import { applyPaperGrain } from '../texture';
+import { LOOK } from '../look';
+import { paintWall, paperSheet } from '../calmArt';
+import { formatMoney } from '../../core/money';
+import { PACES } from '../../core/difficulty';
 import { KEY_ROWS, keyHeat, nextShiftTip, receiptRows } from '../report';
 
 export class ResultsScene extends Phaser.Scene {
@@ -14,7 +18,11 @@ export class ResultsScene extends Phaser.Scene {
     super('results');
   }
 
-  init(data: { config: ShiftConfig; result: ShiftResult }) {
+  /** Shown as an example in the design preview, so nothing is saved. */
+  private sample = false;
+
+  init(data: { config: ShiftConfig; result: ShiftResult; sample?: boolean }) {
+    this.sample = data.sample ?? false;
     this.config = data.config;
     this.result = data.result;
   }
@@ -22,13 +30,15 @@ export class ResultsScene extends Phaser.Scene {
   create() {
     const { width, height } = this.scale;
     const r = this.result;
-    const store = new SaveStore(safeLocalStorage());
+    const store = new SaveStore(this.sample ? null : safeLocalStorage());
     const newHigh = store.recordScore(r.shiftId, r.score);
     const shiftIndex = SHIFTS.findIndex((s) => s.id === r.shiftId);
     if (r.won && shiftIndex >= 0) store.unlockShift(shiftIndex + 1);
 
     store.recordTally(r.tally);
     const tip = nextShiftTip(store.typingTally());
+
+    if (LOOK.calm) return this.createCalm(r, tip, newHigh);
 
     this.add.rectangle(0, 0, width, height, COLORS.wall).setOrigin(0);
 
@@ -52,6 +62,98 @@ export class ResultsScene extends Phaser.Scene {
     );
 
     applyPaperGrain(this);
+  }
+
+  /** Calm look: the long till receipt, on cleaner paper, with the tips as its total. */
+  private createCalm(r: ShiftResult, tip: string, newHigh: boolean) {
+    const { width, height } = this.scale;
+    paintWall(this, width, height, false);
+    const next = r.won ? nextInWeek(r.shiftId) : undefined;
+    const by = height - 42;
+    const bw = Math.min(170, (width - 44) / 2);
+    makeButton(this, width / 2 - bw / 2 - 6, by, 'Menu', () => this.scene.start('title'), true, { quiet: true, width: bw });
+    if (next) {
+      makeButton(this, width / 2 + bw / 2 + 6, by, next.boss ? 'Boss night' : next.id === 'overtime' ? 'Overtime' : 'Next shift',
+        () => this.scene.start('game', { config: next }), true, { width: bw });
+    } else {
+      makeButton(this, width / 2 + bw / 2 + 6, by, 'Try again', () => this.scene.start('game', { config: this.config }), true, { width: bw });
+    }
+
+    // A long till receipt, fed down from the top edge of the screen.
+    const w = 300, pad = 20, L = -w / 2 + pad, R = w / 2 - pad, lineH = 21;
+    const parts: Phaser.GameObjects.GameObject[] = [];
+    const print = (x: number, y: number, str: string, size = 16, ox = 0.5) => {
+      const t = this.add.text(x, y, str, {
+        fontFamily: FONTS.mono, fontSize: `${size}px`, color: COLORS.dark, align: 'center', wordWrap: { width: w - pad * 2 },
+      }).setOrigin(ox, 0);
+      parts.push(t);
+      return t;
+    };
+    const marks = this.add.graphics();
+    const rule = (y: number) => {
+      marks.fillStyle(COLORS.darkHex, 0.55);
+      for (let x = L; x < R; x += 7) marks.fillRect(x, y, 4, 1.2);
+    };
+    const leader = (from: number, to: number, y: number) => {
+      marks.fillStyle(COLORS.darkHex, 0.4);
+      for (let x = from + 7; x < to - 6; x += 5) marks.fillCircle(x, y, 0.8);
+    };
+
+    let y = 26;
+    y += print(0, y, "MEL'S DINER", 23).height;
+    y += print(0, y, 'shift receipt').height + 9;
+    rule(y);
+    y += 10;
+    y += print(0, y, this.config.name).height + 2;
+    y += print(0, y, `pace: ${PACES[r.pace].label}`).height + 9;
+    rule(y);
+    y += 11;
+    // the same lines as ever, except the tips, which become the total at the foot
+    const rows = receiptRows(r, this.config.name).filter((row) => (row.kind === 'stat' && row.label !== 'tips') || row.kind === 'note');
+    for (const row of rows) {
+      if (row.kind === 'note') print(L + 14, y, row.text, 16, 0);
+      else if (row.kind === 'stat') {
+        const a = print(L, y, row.label, 16, 0), b = print(R, y, row.value, 16, 1);
+        leader(L + a.width, R - b.width, y + 14);
+      }
+      y += lineH;
+    }
+    y += 6;
+    rule(y);
+    y += 12;
+    print(L, y + 9, 'TOTAL TIPS', 18, 0);
+    y += print(R, y, formatMoney(r.score), 31, 1).height + 6;
+    if (newHigh) y += print(R, y - 5, 'new best!', 16, 1).height - 1;
+    rule(y);
+    y += 12;
+    y += print(0, y, 'missed keys', 14).height + 5;
+    const key = Math.floor((R - L) / 10);
+    KEY_ROWS.forEach((keys, k) => {
+      [...keys].forEach((ch, n) => {
+        const cx = -(keys.length * key) / 2 + n * key + key / 2;
+        const missed = (r.tally.misses[ch] ?? 0) > 0;
+        // only the keys that went wrong get colour
+        marks.fillStyle(missed ? keyHeat(r.tally, ch) : 0xe9e0cb, 1).fillRoundedRect(cx - key / 2 + 1.5, y + 1.5, key - 3, key - 3, 3);
+        const t = print(cx, y + key / 2 + 1, ch.toUpperCase(), 13).setOrigin(0.5);
+        if (!missed) t.setAlpha(0.6);
+      });
+      y += key;
+    });
+    y += 9;
+    y += print(0, y, tip).height + 9;
+    rule(y);
+    y += 11;
+    const verdict = this.config.boss ? (r.won ? 'BOSS BEATEN' : 'HE STORMED OUT') : r.won ? 'SHIFT SURVIVED' : "YOU'RE FIRED";
+    y += print(0, y, verdict, 21).height;
+    if (!r.won) y += print(0, y, '(see you tomorrow.)').height;
+    y += 18;
+
+    const s = Math.min(1.2, (by - 23 - 20) / y, (width - 40) / w);
+    // starts just above the screen, so the paper reads as one long strip
+    const lift = 14;
+    const receipt = this.add.container(width / 2, 0, [paperSheet(this, w, y + lift, true).setY(-lift), marks, ...parts]).setScale(s);
+    receipt.setY(-y * s);
+    this.tweens.add({ targets: receipt, y: 0, duration: 650, ease: 'Cubic.Out' });
   }
 
   /** The receipt: stats, a keyboard of missed keys, next shift's drill and the verdict. */

@@ -3,6 +3,8 @@ import type { CustomerState, Order } from '../core/types';
 import { PLACEHOLDER_KEY } from './assets';
 import { HEADS, type PoseDef } from './cast';
 import { COLORS, FONTS, makeLiveTicket, makeStarburst, type LiveTicket } from './theme';
+import { LOOK } from './look';
+import { CAST_K, castTexture } from './calmArt';
 import { fitPose, SPRITE_HEIGHT } from './headFit';
 
 const TICKET_GAP = 14;
@@ -71,16 +73,26 @@ export class CustomerView extends Phaser.GameObjects.Container {
     this.uiScale = uiScale;
 
     const key = scene.textures.exists(pose.key) ? pose.key : PLACEHOLDER_KEY;
-    this.sprite = scene.add.image(0, 0, key).setOrigin(0.5, 1);
-    const base = fitPose(key === pose.key ? HEADS[pose.key] : undefined, this.sprite.height);
+    const imgH = scene.textures.get(key).getSourceImage().height;
+    const printed = LOOK.calm ? castTexture(scene, key) : key;
+    this.sprite = scene.add.image(0, 0, printed).setOrigin(0.5, 1);
+    // On a short (keyboard-up) screen the customers get the room the wall furniture gave up.
+    let grow = LOOK.calm && sizeBoost === 1 ? (scene.scale.height < 560 ? 1.25 : 1.08) : 1;
+    const base = fitPose(key === pose.key ? HEADS[pose.key] : undefined, imgH);
+    if (LOOK.calm && sizeBoost === 1) {
+      // Nobody spreads much past their own seat and hides a neighbour.
+      const seat = (scene.scale.width * 0.8) / (scene.scale.width < 700 ? 3 : 4);
+      grow *= Math.min(1, (seat * 1.95) / (this.sprite.width / CAST_K * base.scale * grow * uiScale));
+    }
+    base.scale *= grow; base.bottom *= grow; base.top *= grow;
     const fit = { scale: base.scale * sizeBoost, bottom: base.bottom * sizeBoost, top: base.top * sizeBoost };
-    this.sprite.setScale(fit.scale).setY(fit.bottom);
+    this.sprite.setScale(printed === key ? fit.scale : fit.scale / CAST_K).setY(fit.bottom);
     // Patience bar just above the figure, but never higher than for a full-height pose.
     // The patience bar (and the ticket above it) sit on one line for everyone,
     // whatever the pose (a hat or raised hand may tuck behind the ticket);
     // only an outsized figure (the boss) goes higher.
-    this.barY = (sizeBoost > 1 ? Math.min(fit.top, -SPRITE_HEIGHT) : -SPRITE_HEIGHT) - 12;
-    this.headY = fit.bottom - (this.sprite.height - (HEADS[pose.key]?.[0] ?? 0)) * fit.scale;
+    this.barY = (sizeBoost > 1 ? Math.min(fit.top, -SPRITE_HEIGHT) : -SPRITE_HEIGHT * (LOOK.calm && scene.scale.height < 560 ? 1.2 : 1)) - 12;
+    this.headY = fit.bottom - (imgH - (HEADS[pose.key]?.[0] ?? 0)) * fit.scale;
 
     // The order ticket is NOT a child of this container: it lives at scene level
     // on a high depth so the order you're typing is never hidden behind the
@@ -143,6 +155,8 @@ export class CustomerView extends Phaser.GameObjects.Container {
   /** Re-scale the customer + ticket when the viewport (and thus uiScale) changes. */
   setUiScale(s: number) {
     this.uiScale = s;
+    // A customer still popping in would otherwise finish at the old size.
+    this.scene.tweens.killTweensOf([this, this.ticket.container]);
     this.setScale(s);
     const ts = this.ticketScale();
     this.ticket.setBaseScale(ts);
@@ -336,6 +350,12 @@ export class CustomerView extends Phaser.GameObjects.Container {
 
 
 
+  /** Sit back a shade while someone else's order is being typed. */
+  setQuiet(on: boolean) {
+    if (on) this.sprite.setTint(0xe3e0d4);
+    else this.sprite.clearTint();
+  }
+
   get isLocked(): boolean {
     return this.locked;
   }
@@ -344,6 +364,8 @@ export class CustomerView extends Phaser.GameObjects.Container {
     this.locked = locked;
     // The order being typed jumps above every other ticket (and the HUD).
     this.ticket.container.setDepth(locked ? this.activeTicketDepth : this.ticketDepth);
+    this.ticket.setActive?.(locked);
+    if (LOOK.calm) this.setDepth(this.baseDepth + (locked ? 0.2 : 0));
     const ts = this.ticketScale();
     this.scene.tweens.add({
       targets: this.ticket.container,
@@ -379,8 +401,13 @@ export class CustomerView extends Phaser.GameObjects.Container {
     const w = this.ticketHalfW1 * 2 - 8;
     const y = -this.ticketHalf1 + 4;
     this.bar.clear();
+    if (LOOK.calm) {
+      this.bar.fillStyle(COLORS.darkHex, 0.14).fillRoundedRect(-w / 2 + 5, y + 3, w - 10, 5, 2.5);
+      this.bar.fillStyle(color, 1).fillRoundedRect(-w / 2 + 5, y + 3, Math.max(5, (w - 10) * f), 5, 2.5);
+    } else {
     this.bar.fillStyle(COLORS.darkHex, 0.12).fillRect(-w / 2, y, w, 5);
     this.bar.fillStyle(color, 1).fillRect(-w / 2, y, w * f, 5);
+    }
     // jitter when about to storm out
     this.sprite.setAngle(f < 0.2 ? Math.sin(this.scene.time.now / 50) * 4 : 0);
   }

@@ -15,6 +15,8 @@ import { pickPose } from '../assets';
 import { Hud } from '../Hud';
 import { Kitchen, type KitchenLayout } from '../Kitchen';
 import { COLORS, FONTS, makeButton, makeStarburst } from '../theme';
+import { LOOK } from '../look';
+import { paintClock, paintCondiments, paintCounter, paintRegister } from '../calmArt';
 import { DinerBackdrop } from '../DinerBackdrop';
 import { makeCashRegister, makeCondimentGroup, makeReceiptSpike, makeSmallReceipt } from '../scenery';
 import { applyPaperGrain } from '../texture';
@@ -112,6 +114,7 @@ export class GameScene extends Phaser.Scene {
       vocabulary: VOCABULARIES[this.lang],
     });
     this.shiftElapsedMs = 0;
+    this.score = 0; // the scene is reused, so last shift's money must not carry over
     this.receipts = [];
 
     this.layoutDiner(width, height);
@@ -128,14 +131,14 @@ export class GameScene extends Phaser.Scene {
     this.hud.layout(width, height);
     if (this.config.boss) {
       // How much the boss still wants, under the shift name.
-      this.appetiteText = this.add.text(width / 2, this.counterY() * 0.17 + 44 * this.uiScale, '', {
-        fontFamily: FONTS.slab, fontSize: '22px', color: COLORS.mustard, stroke: COLORS.dark, strokeThickness: 5,
+      this.appetiteText = this.add.text(width / 2, LOOK.calm ? 64 : this.counterY() * 0.17 + 44 * this.uiScale, '', {
+        fontFamily: FONTS.slab, fontSize: '22px', color: LOOK.calm ? COLORS.cream : COLORS.mustard, stroke: COLORS.dark, strokeThickness: LOOK.calm ? 0 : 5,
       }).setOrigin(0.5, 0).setScale(this.uiScale).setDepth(DEPTH.hud);
       // His patience as a wide meter under the counter of dishes.
       const bossName = this.config.id === 'boss-lou' ? (this.lang === 'fr' ? 'PATIENCE DU GROS LOU' : "BIG LOU'S PATIENCE")
         : this.lang === 'fr' ? 'PATIENCE DE GROS-SOUS' : "MONEYBAGS' PATIENCE";
       this.bossMeterLabel = this.add.text(0, 0, bossName, {
-        fontFamily: FONTS.sans, fontSize: '13px', fontStyle: 'bold', color: COLORS.cream, stroke: COLORS.dark, strokeThickness: 4,
+        fontFamily: FONTS.sans, fontSize: '13px', fontStyle: 'bold', color: COLORS.cream, stroke: COLORS.dark, strokeThickness: LOOK.calm ? 0 : 4,
       }).setOrigin(0.5, 1).setDepth(DEPTH.hud);
       this.bossMeter = this.add.graphics().setDepth(DEPTH.hud - 1);
     }
@@ -150,7 +153,7 @@ export class GameScene extends Phaser.Scene {
       });
     }
     this.buildPauseOverlay(width, height);
-    applyPaperGrain(this);
+    if (!LOOK.calm) applyPaperGrain(this);
 
     this.wireEngineEvents();
 
@@ -264,6 +267,12 @@ export class GameScene extends Phaser.Scene {
     const y = this.appetiteText.y + this.appetiteText.displayHeight + 22 * this.uiScale;
     const color = f > 0.5 ? 0x27ae60 : f > 0.25 ? COLORS.mustardHex : COLORS.redHex;
     this.bossMeterLabel.setPosition(this.scale.width / 2 + jitter, y - 2).setScale(Math.max(this.uiScale, 0.8));
+    if (LOOK.calm) {
+      this.bossPanelBottom = y + 10;
+      this.bossMeter.fillStyle(COLORS.darkHex, 0.35).fillRoundedRect(x, y, w, 9, 4.5);
+      if (f > 0) this.bossMeter.fillStyle(f > 0.5 ? COLORS.creamHex : color, 1).fillRoundedRect(x, y, Math.max(9, w * f), 9, 4.5);
+      return;
+    }
     // a dark panel behind the counter and meter, so they read over the neon sign
     const top = this.appetiteText.y - 6;
     this.bossMeter.fillStyle(COLORS.darkHex, 0.7).fillRoundedRect(x - 14, top, w + 28, y + h + 10 - top, 10);
@@ -287,15 +296,24 @@ export class GameScene extends Phaser.Scene {
 
   // ---- engine event wiring ----
 
+  /** Calm look: whoever is being served steps forward, the others sit back a shade. */
+  private spotlight(id: number | null) {
+    if (LOOK.calm) for (const [vid, v] of this.views) v.setQuiet(id !== null && vid !== id);
+  }
+
   private wireEngineEvents() {
     const e = this.engine.events;
+    e.on('orderLocked', ({ customerId }) => this.spotlight(customerId));
+    e.on('orderProgress', ({ customerId }) => this.spotlight(customerId));
+    e.on('orderReleased', () => this.spotlight(null));
+    e.on('orderServed', () => this.spotlight(null));
 
     e.on('customerArrived', ({ customer }) => {
       this.orderWords.set(customer.id, customer.order.words);
       const seated = new Set([...this.views.values()].map((v) => v.character));
       const boss = customer.special === 'boss' && this.config.boss;
       const bossPose = boss ? POSES.find((p) => p.key === boss.poses[0]) : undefined;
-      const pose = bossPose ?? pickPose(customer.order, seated, Math.random, this.config.maxCustomerTier);
+      const pose = bossPose ?? pickPose(customer.order, seated, this.demo ? mulberry32(this.demoSeed + customer.id) : Math.random, this.config.maxCustomerTier);
       const view = new CustomerView(
         this,
         customer,
@@ -486,7 +504,7 @@ export class GameScene extends Phaser.Scene {
 
   /** The tip jar stands on top of the cash register. */
   private tipJarPlace(): [number, number, number] {
-    return [this.registerX() - 8 * this.uiScale, this.stoveY() - 44 * this.uiScale * 1.1, this.uiScale];
+    return [this.registerX() - 8 * this.uiScale, this.stoveY() - (44 * 1.1 + (LOOK.calm ? 15 : 0)) * this.uiScale, this.uiScale];
   }
 
   private slotX(slot: number): number {
@@ -585,18 +603,20 @@ export class GameScene extends Phaser.Scene {
     };
 
     // wall scene (window, menu board, big neon marquee) behind everything
-    this.backdrop = new DinerBackdrop(this, width, counterY, menuIndex, ui, this.lang);
+    this.backdrop = new DinerBackdrop(this, width, counterY, menuIndex, ui, this.lang, this.config.name.toUpperCase());
+    // On a boss night his appetite and patience take the sign's place on the wall.
+    if (LOOK.calm && this.config.boss) this.backdrop.neon.setVisible(false);
 
     // shift-name subtitle, between the strike plates and the neon marquee
     // (kept above the neon so it never collides with the centered order bubbles)
-    keep(this.add.text(width / 2, counterY * 0.17 + 18 * ui, this.config.name.toUpperCase(), {
+    if (!LOOK.calm) keep(this.add.text(width / 2, counterY * 0.17 + 18 * ui, this.config.name.toUpperCase(), {
       fontFamily: FONTS.sans, fontSize: '15px', fontStyle: 'bold', color: COLORS.cream,
     }).setOrigin(0.5, 0).setScale(ui));
 
     // starburst wall clock
-    const clock = makeStarburst(this, width - 52 * ui, 52 * ui, 44, '').setScale(ui);
+    const clock = LOOK.calm ? paintClock(this, width - 36, 36, 25) : makeStarburst(this, width - 52 * ui, 52 * ui, 44, '').setScale(ui);
     this.clockText = this.add.text(0, 0, clockLabel(this.config.durationMs, this.shiftElapsedMs), {
-      fontFamily: FONTS.sans, fontSize: '17px', fontStyle: 'bold', color: COLORS.dark,
+      fontFamily: FONTS.sans, fontSize: LOOK.calm ? '16px' : '17px', fontStyle: 'bold', color: COLORS.dark,
     }).setOrigin(0.5);
     clock.add(this.clockText);
     keep(clock);
@@ -607,6 +627,8 @@ export class GameScene extends Phaser.Scene {
     const topH = height * COUNTER_TOP_FRACTION;
     const frontY = counterY + topH;
     const inset = COUNTER_INSET * ui;
+    if (LOOK.calm) keep(paintCounter(this, width, height, counterY, topH, this.stoveY(), ui).setPosition(0, counterY - 4).setDepth(DEPTH.counter));
+    else {
     const top = this.add.graphics();
     top.fillStyle(COLORS.counter, 1).fillPoints([
       new Phaser.Math.Vector2(inset, counterY), new Phaser.Math.Vector2(width - inset, counterY),
@@ -619,13 +641,16 @@ export class GameScene extends Phaser.Scene {
     panel.fillGradientStyle(0xc3c8cc, 0xe0e3e5, 0xc3c8cc, 0xe0e3e5, 1).fillRect(0, frontY + 6, width / 2, height - frontY);
     panel.fillGradientStyle(0xe0e3e5, 0xb9bec2, 0xe0e3e5, 0xb9bec2, 1).fillRect(width / 2, frontY + 6, width / 2, height - frontY);
     keep(this.add.container(0, 0, [top, panel]).setDepth(DEPTH.counter));
+    }
 
     // Condiments stand in one row along the near edge, clustered in the gaps
     // between seats so the lane behind them stays clear for sliding dishes.
     const gaps = [0, ...Array.from({ length: this.maxSlots - 1 }, (_, i) => i + 1), this.maxSlots]
       .map((g) => (g === 0 ? width * 0.05 : g === this.maxSlots ? width * 0.95 : (this.slotX(g - 1) + this.slotX(g)) / 2));
-    gaps.forEach((gx, i) =>
-      keep(makeCondimentGroup(this, gx, frontY - 2, i).setScale(ui).setDepth(DEPTH.condiments)),
+    // Calm look: only between the seats, not at the ends, so the counter stays clear.
+    gaps.forEach((gx, i) => LOOK.calm && (i === 0 || i === this.maxSlots) ? undefined :
+      keep(LOOK.calm ? paintCondiments(this, gx, frontY - 3, i, Math.max(ui, 0.8)).setDepth(DEPTH.condiments)
+        : makeCondimentGroup(this, gx, frontY - 2, i).setScale(ui).setDepth(DEPTH.condiments)),
     );
 
     // Spike and register stand in the front panel either side of the pot.
@@ -634,8 +659,11 @@ export class GameScene extends Phaser.Scene {
     keep(makeReceiptSpike(this, this.spikeX, this.spikeY).setDepth(DEPTH.prep + 1).setScale(ui));
 
     // vintage cash register right of the pot; the running score lives in its window
-    const register = makeCashRegister(this, this.registerX(), this.stoveY(), formatMoney(this.score));
-    register.container.setDepth(DEPTH.prep + 1).setScale(ui * 1.1);
+    const register = LOOK.calm
+      ? paintRegister(this, this.registerX(), this.stoveY() - 14 * ui, formatMoney(this.score), ui * 1.1)
+      : makeCashRegister(this, this.registerX(), this.stoveY(), formatMoney(this.score));
+    register.container.setDepth(DEPTH.prep + 1);
+    if (!LOOK.calm) register.container.setScale(ui * 1.1);
     this.registerScore = register.scoreText;
     keep(register.container);
 
@@ -657,8 +685,8 @@ export class GameScene extends Phaser.Scene {
     if (this.engine.boss && !this.bossPanelBottom) this.drawBossMeter();
     const y = this.engine.boss ? this.bossPanelBottom + 20 * s : 74 * s;
     const label = this.add.text(width / 2, y, text, {
-      fontFamily: FONTS.slab, fontSize: '26px', color, stroke: COLORS.dark, strokeThickness: 5, align: 'center',
-    }).setOrigin(0.5).setDepth(DEPTH.overlay).setScale(0).setAngle(-3);
+      fontFamily: FONTS.slab, fontSize: LOOK.calm ? '22px' : '26px', color, stroke: COLORS.dark, strokeThickness: LOOK.calm ? 4 : 5, align: 'center',
+    }).setOrigin(0.5).setDepth(DEPTH.overlay).setScale(0).setAngle(LOOK.calm ? 0 : -3);
     if (this.headline) { this.tweens.killTweensOf(this.headline); this.headline.destroy(); }
     this.headline = label;
     const fit = Math.min(s, (width * 0.92) / label.width);
@@ -669,8 +697,8 @@ export class GameScene extends Phaser.Scene {
   /** Big, lingering tip pop above the served customer. */
   private popTip(x: number, y: number, tipCents: number) {
     const label = this.add.text(x, y, `+${formatMoney(tipCents)}`, {
-      fontFamily: FONTS.slab, fontSize: '34px', color: COLORS.mustard,
-      stroke: COLORS.dark, strokeThickness: 4,
+      fontFamily: FONTS.slab, fontSize: LOOK.calm ? '22px' : '34px', color: LOOK.calm ? '#ffe2a0' : COLORS.mustard,
+      stroke: COLORS.dark, strokeThickness: LOOK.calm ? 3 : 4,
     }).setOrigin(0.5).setDepth(DEPTH.tip).setScale(0);
     this.tweens.add({ targets: label, scale: 1, duration: 180, ease: 'Back.Out' });
     this.tweens.add({
@@ -800,8 +828,8 @@ export class GameScene extends Phaser.Scene {
     for (const o of [...this.pauseControls]) if (!o.active) this.pauseControls.delete(o);
     const y = height / 2 + 90;
     const gap = Math.min(110, width / 4);
-    const resume = makeButton(this, width / 2 - gap, y, 'RESUME', () => this.resumeGame(), true, { fontSize: 20 });
-    const menu = makeButton(this, width / 2 + gap, y, 'MENU', () => this.scene.start('title'), true, { fontSize: 20, fill: COLORS.darkHex });
+    const resume = makeButton(this, width / 2 - gap, y, LOOK.calm ? 'Resume' : 'RESUME', () => this.resumeGame(), true, { fontSize: 20 });
+    const menu = makeButton(this, width / 2 + gap, y, LOOK.calm ? 'Menu' : 'MENU', () => this.scene.start('title'), true, { fontSize: 20, fill: COLORS.darkHex, quiet: true });
     for (const b of [resume, menu]) {
       this.pauseButtons.add(b);
       for (const part of b.list) if (part.input) this.pauseControls.add(part);

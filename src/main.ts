@@ -6,6 +6,7 @@ import { GameScene } from './ui/scenes/GameScene';
 import { ResultsScene } from './ui/scenes/ResultsScene';
 import { ScrapbookScene } from './ui/scenes/ScrapbookScene';
 import { TestLabScene } from './ui/scenes/TestLabScene';
+import { keepSharp, sharpScale } from './ui/sharp';
 
 // Keep the canvas exactly the size of the *visual* viewport so the mobile
 // keyboard never covers gameplay (interactive-widget=resizes-content helps,
@@ -18,16 +19,15 @@ function fitToViewport() {
 window.visualViewport?.addEventListener('resize', fitToViewport);
 fitToViewport();
 
+const app = document.getElementById('app')!;
 const game = new Phaser.Game({
   type: Phaser.AUTO,
-  parent: 'app',
-  backgroundColor: '#f4e8cf',
-  scale: {
-    mode: Phaser.Scale.RESIZE,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
-  },
+  parent: app,
+  backgroundColor: '#2f7f7b',
+  scale: sharpScale(app),
   scene: [BootScene, TitleScene, ShiftSelectScene, GameScene, ResultsScene, ScrapbookScene, TestLabScene],
 });
+keepSharp(game, app);
 
 // Dev-only handle so browser scripts can jump straight to a scene.
 if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;

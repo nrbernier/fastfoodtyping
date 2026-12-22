@@ -5,6 +5,8 @@ import { SaveStore, safeLocalStorage } from '../../persistence/storage';
 import { PREVIEW_BRANCH, UNLOCK_ALL } from '../preview';
 import { COLORS, FONTS, makeButton, makeStarburst } from '../theme';
 import { applyPaperGrain } from '../texture';
+import { LOOK } from '../look';
+import { castTexture, paintLedge, paintWall, scriptTitle } from '../calmArt';
 import { PLACEHOLDER_KEY, TITLE_LINEUP, TITLE_LINEUP_WIDE } from '../assets';
 
 export class TitleScene extends Phaser.Scene {
@@ -16,6 +18,8 @@ export class TitleScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const save = new SaveStore(safeLocalStorage()).load();
     const overtimeUnlocked = UNLOCK_ALL || save.unlockedShift >= SHIFTS.length;
+
+    if (LOOK.calm) return this.createCalm(overtimeUnlocked, save.highScores[OVERTIME.id]);
 
     // teal poster field with checkerboard floor strip
     this.add.rectangle(0, 0, width, height, COLORS.wall).setOrigin(0);
@@ -78,6 +82,47 @@ export class TitleScene extends Phaser.Scene {
     }
 
     applyPaperGrain(this);
+  }
+
+  /** Calm look: the name on the wall, one main button, and the regulars at the counter. */
+  private createCalm(overtimeUnlocked: boolean, best?: number) {
+    const { width, height } = this.scale;
+    const mid = width / 2;
+    const ledgeH = Math.min(84, height * 0.13);
+    const ledgeY = height - ledgeH;
+    paintWall(this, width, ledgeY);
+
+    const nameY = height * 0.13;
+    scriptTitle(this, mid, nameY, 'Short-Order Hero', 54, Math.min(width - 24, 480));
+    this.add.text(mid, nameY + 46, 'Type fast, serve weird', {
+      fontFamily: FONTS.sans, fontSize: '17px', color: COLORS.cream,
+    }).setOrigin(0.5).setAlpha(0.85);
+
+    const gap = Math.max(54, Math.min(58, height * 0.085));
+    const y = nameY + 46 + gap * 1.15;
+    const w = 220;
+    makeButton(this, mid, y, 'Start shift', () => this.scene.start('shiftselect'), true, { width: w });
+    makeButton(this, mid, y + gap, !overtimeUnlocked ? 'Overtime (locked)' : best ? `Overtime, best ${formatMoney(best)}` : 'Overtime',
+      () => this.scene.start('game', { config: OVERTIME }), overtimeUnlocked, { width: w, quiet: true, fontSize: 18 });
+    makeButton(this, mid, y + gap * 2, 'Scrapbook', () => this.scene.start('scrapbook'), true, { width: w, quiet: true, fontSize: 18 });
+
+    // The regulars fill what is left between the buttons and the counter.
+    const room = ledgeY - (y + gap * 2 + 23) - 18;
+    const lineup = width >= 700 ? TITLE_LINEUP_WIDE : TITLE_LINEUP;
+    const imgs = lineup.map((pose) => {
+      const key = this.textures.exists(pose) ? castTexture(this, pose) : PLACEHOLDER_KEY;
+      return this.add.image(0, ledgeY + 8, key).setOrigin(0.5, 1);
+    });
+    const ratio = imgs.reduce((sum, i) => sum + i.width / i.height, 0);
+    const h = Math.min(room, 260, (width - 16) / ratio);
+    let x = mid - (h * ratio) / 2;
+    imgs.forEach((img, i) => {
+      img.setScale(h / img.height);
+      img.setX(x + img.displayWidth / 2);
+      x += img.displayWidth;
+      this.tweens.add({ targets: img, y: ledgeY + 4, duration: 1600 + i * 170, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    });
+    paintLedge(this, width, ledgeY, ledgeH);
   }
 
   /**

@@ -6,6 +6,8 @@ import { formatMoney } from '../../core/money';
 import { SaveStore, safeLocalStorage } from '../../persistence/storage';
 import { COLORS, FONTS, makeButton } from '../theme';
 import { applyPaperGrain } from '../texture';
+import { LOOK } from '../look';
+import { paintWall, paperSheet } from '../calmArt';
 import { UNLOCK_ALL } from '../preview';
 
 export class ShiftSelectScene extends Phaser.Scene {
@@ -17,6 +19,8 @@ export class ShiftSelectScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const store = new SaveStore(safeLocalStorage());
     const save = store.load();
+
+    if (LOOK.calm) return this.createCalm(store);
 
     // charcoal menu board on a teal wall
     this.add.rectangle(0, 0, width, height, COLORS.wall).setOrigin(0);
@@ -111,5 +115,62 @@ export class ShiftSelectScene extends Phaser.Scene {
     makeButton(this, width / 2, height * 0.91, 'BACK', () => this.scene.start('title'));
 
     applyPaperGrain(this);
+  }
+
+  /** Calm look: the week as a printed menu, with the shift to play next picked out. */
+  private createCalm(store: SaveStore) {
+    const { width, height } = this.scale;
+    const save = store.load();
+    paintWall(this, width, height, false);
+    const w = Math.min(440, width - 28);
+    const by = height - 42;
+    const top = 18, h = by - 23 - 18 - top;
+    const L = width / 2 - w / 2, pad = 20;
+    paperSheet(this, w, h).setPosition(width / 2, top);
+    this.add.text(width / 2, top + h * 0.055, 'Pick a shift', { fontFamily: FONTS.slab, fontSize: '26px', color: COLORS.dark }).setOrigin(0.5);
+
+    const soft = '#746a5c';
+    const g = this.add.graphics();
+    const open = WEEK.map((s) => {
+      const boss = BOSSES.find((b) => b.id === s.id);
+      return UNLOCK_ALL || (boss ? bossUnlocked(boss, save.unlockedShift) : SHIFTS.indexOf(s) <= save.unlockedShift);
+    });
+    const nextUp = WEEK.findIndex((s, i) => open[i] && !save.highScores[s.id]);
+    const row = Math.min(52, (h * 0.89 - 24) / (WEEK.length + 3));
+    const listTop = top + h * 0.11;
+    WEEK.forEach((shift, i) => {
+      const y = listTop + i * row + row / 2;
+      const lit = i === nextUp;
+      if (lit) g.fillStyle(0xc9412f, 1).fillRoundedRect(L + 8, y - row / 2 + 2, w - 16, row - 4, 8);
+      else if (i && i - 1 !== nextUp) g.fillStyle(COLORS.darkHex, 0.12).fillRect(L + pad, y - row / 2, w - pad * 2, 1);
+      const [day, name] = shift.name.includes(':') ? shift.name.split(/:\s*/) : [shift.name, ''];
+      const a = open[i] ? 1 : 0.45;
+      const title = this.add.text(L + pad, y, name || day, { fontFamily: FONTS.sans, fontSize: '18px', fontStyle: 'bold', color: lit ? COLORS.cream : COLORS.dark }).setOrigin(0, 0.5).setAlpha(a);
+      if (name) this.add.text(title.x + title.width + 9, y + 1, day, { fontFamily: FONTS.sans, fontSize: '14px', color: lit ? COLORS.cream : soft }).setOrigin(0, 0.5).setAlpha(a);
+      const best = save.highScores[shift.id];
+      this.add.text(L + w - pad, y, !open[i] ? 'locked' : best ? formatMoney(best) : lit ? 'Start' : '', {
+        fontFamily: FONTS.sans, fontSize: '16px', fontStyle: lit ? 'bold' : '', color: lit ? COLORS.cream : best ? COLORS.dark : soft,
+      }).setOrigin(1, 0.5).setAlpha(open[i] ? 1 : 0.6);
+      if (open[i]) this.tapRow(L, y, w, row, () => this.scene.start('game', { config: shift }));
+    });
+
+    // settings: what it is on the left, what it is set to on the right
+    const setTop = listTop + WEEK.length * row + 14;
+    g.fillStyle(COLORS.darkHex, 0.55).fillRect(L + pad, setTop - 4, w - pad * 2, 1.5);
+    const setting = (i: number, label: string, value: () => string, change: () => void) => {
+      const y = setTop + i * row + row / 2;
+      this.add.text(L + pad, y, label, { fontFamily: FONTS.sans, fontSize: '16px', color: soft }).setOrigin(0, 0.5);
+      const v = this.add.text(L + w - pad, y, value(), { fontFamily: FONTS.sans, fontSize: '16px', fontStyle: 'bold', color: '#c9412f' }).setOrigin(1, 0.5);
+      this.tapRow(L, y, w, row, () => { change(); v.setText(value()); });
+    };
+    setting(0, 'Orders in', () => LANG_LABELS[store.settings().lang], () => store.updateSettings({ lang: store.settings().lang === 'en' ? 'fr' : 'en' }));
+    setting(1, 'Pace', () => PACES[store.settings().pace].label, () => store.updateSettings({ pace: PACE_ORDER[(PACE_ORDER.indexOf(store.settings().pace) + 1) % PACE_ORDER.length] }));
+    setting(2, 'Capitals and punctuation', () => (store.settings().fancyOrders ? 'On' : 'Off'), () => store.updateSettings({ fancyOrders: !store.settings().fancyOrders }));
+    makeButton(this, width / 2, by, 'Back', () => this.scene.start('title'), true, { quiet: true, width: 150 });
+  }
+
+  /** A whole row is the tap target. */
+  private tapRow(x: number, y: number, w: number, h: number, onTap: () => void) {
+    this.add.zone(x, y - h / 2, w, h).setOrigin(0).setInteractive({ useHandCursor: true }).on('pointerdown', onTap);
   }
 }

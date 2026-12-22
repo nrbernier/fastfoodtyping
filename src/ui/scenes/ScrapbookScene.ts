@@ -4,6 +4,8 @@ import { BIOS } from '../bios';
 import { POSES, type PoseDef } from '../cast';
 import { COLORS, FONTS, makeButton } from '../theme';
 import { applyPaperGrain } from '../texture';
+import { LOOK } from '../look';
+import { castTexture, paintWall } from '../calmArt';
 import { UNLOCK_ALL } from '../preview';
 
 interface Entry {
@@ -36,9 +38,21 @@ export class ScrapbookScene extends Phaser.Scene {
     super('scrapbook');
   }
 
+  /** The design preview fills in a few regulars as an example. */
+  private sample = false;
+
+  init(data: { sample?: boolean }) {
+    this.sample = data.sample ?? false;
+    this.scrollY = 0;
+    this.velocity = 0;
+    this.detail = undefined;
+  }
+
   create() {
     const { width, height } = this.scale;
-    const met = new SaveStore(safeLocalStorage()).met();
+    const met = this.sample
+      ? Object.fromEntries([...new Set(POSES.map((p) => p.character))].filter((_, i) => i % 5 < 2).map((c, i) => [c, 9 - (i % 8)]))
+      : new SaveStore(safeLocalStorage()).met();
     const byCharacter = new Map<string, PoseDef[]>();
     for (const p of POSES) byCharacter.set(p.character, [...(byCharacter.get(p.character) ?? []), p]);
     // Previews show everyone, as if each had been served once.
@@ -49,10 +63,11 @@ export class ScrapbookScene extends Phaser.Scene {
     this.entries.sort((a, b) => Number(b.met > 0) - Number(a.met > 0) || b.met - a.met);
     const known = this.entries.filter((e) => e.met > 0).length;
 
-    this.add.rectangle(0, 0, width, height, COLORS.wall).setOrigin(0);
-    this.add.text(width / 2, 34, "MEL'S SCRAPBOOK", { fontFamily: FONTS.slab, fontSize: '30px', color: COLORS.mustard, stroke: COLORS.dark, strokeThickness: 5 }).setOrigin(0.5);
+    if (LOOK.calm) paintWall(this, width, height, false);
+    else this.add.rectangle(0, 0, width, height, COLORS.wall).setOrigin(0);
+    this.add.text(width / 2, 34, LOOK.calm ? "Mel's scrapbook" : "MEL'S SCRAPBOOK", LOOK.calm ? { fontFamily: FONTS.slab, fontSize: '26px', color: COLORS.cream } : { fontFamily: FONTS.slab, fontSize: '30px', color: COLORS.mustard, stroke: COLORS.dark, strokeThickness: 5 }).setOrigin(0.5);
     this.add.text(width / 2, 74, `${known} of ${this.entries.length} regulars met — tap one to read about them`, {
-      fontFamily: FONTS.mono, fontSize: '14px', color: COLORS.cream, align: 'center', wordWrap: { width: width - 32 },
+      fontFamily: LOOK.calm ? FONTS.sans : FONTS.mono, fontSize: '14px', color: COLORS.cream, align: 'center', wordWrap: { width: width - 32 },
     }).setOrigin(0.5);
 
     this.cols = width < 520 ? 3 : width < 900 ? 5 : 7;
@@ -71,21 +86,22 @@ export class ScrapbookScene extends Phaser.Scene {
     this.grid.setMask(mask);
 
     this.wireScrolling(left, bottom);
-    this.add.rectangle(0, bottom, width, height - bottom, COLORS.wall).setOrigin(0);
-    makeButton(this, width / 2, height - 40, 'BACK', () => this.scene.start('title'));
-    applyPaperGrain(this);
+    this.add.rectangle(0, bottom, width, height - bottom, LOOK.calm ? 0x3b8781 : COLORS.wall).setOrigin(0);
+    makeButton(this, width / 2, height - 40, LOOK.calm ? 'Back' : 'BACK', () => this.scene.start('title'), true, { quiet: true, width: 150 });
+    if (!LOOK.calm) applyPaperGrain(this);
   }
 
   private card(e: Entry, x: number, y: number): Phaser.GameObjects.Container {
     const w = this.cardW;
     const h = this.cardH;
-    const paper = this.add.rectangle(0, 0, w, h, COLORS.creamHex).setOrigin(0).setStrokeStyle(2, COLORS.darkHex);
-    const tape = this.add.rectangle(w / 2, 2, w * 0.4, 10, 0xf2e1a6, 0.85).setAngle(-3);
-    const img = this.add.image(w / 2, h - 26, e.poses[0].key).setOrigin(0.5, 1);
+    const paper = this.add.rectangle(0, 0, w, h, COLORS.creamHex).setOrigin(0).setStrokeStyle(LOOK.calm ? 0 : 2, COLORS.darkHex);
+    if (LOOK.calm) paper.setFillStyle(e.met ? 0xf8f1e0 : 0xb9cbbf);
+    const tape = this.add.rectangle(w / 2, 2, w * 0.4, 10, 0xf2e1a6, 0.85).setAngle(-3).setVisible(!LOOK.calm);
+    const img = this.add.image(w / 2, h - 26, LOOK.calm && e.met ? castTexture(this, e.poses[0].key) : e.poses[0].key).setOrigin(0.5, 1);
     img.setScale(Math.min((w - 10) / img.width, (h - 34) / img.height));
-    if (e.met === 0) img.setTintFill(COLORS.darkHex).setAlpha(0.8);
-    const name = this.add.text(w / 2, h - 13, e.met ? BIOS[e.character]?.name ?? '' : '???', {
-      fontFamily: FONTS.sans, fontSize: '12px', fontStyle: 'bold', color: COLORS.dark, align: 'center',
+    if (e.met === 0) img.setTintFill(LOOK.calm ? 0x7fa197 : COLORS.darkHex).setAlpha(LOOK.calm ? 1 : 0.8);
+    const name = this.add.text(w / 2, h - 13, e.met ? BIOS[e.character]?.name ?? '' : LOOK.calm ? '' : '???', {
+      fontFamily: FONTS.sans, fontSize: LOOK.calm ? '13px' : '12px', fontStyle: 'bold', color: COLORS.dark, align: 'center',
       fixedWidth: w - 6,
     }).setOrigin(0.5);
     if (name.width > w - 6) name.setScale((w - 6) / name.width);
@@ -102,7 +118,7 @@ export class ScrapbookScene extends Phaser.Scene {
         this.pressed = undefined;
         if (tapped) this.showDetail(e);
       });
-    return this.add.container(x, y, [paper, img, tape, name]).setAngle((x * 7 + y * 3) % 5 - 2);
+    return this.add.container(x, y, [paper, img, tape, name]).setAngle(LOOK.calm ? 0 : (x * 7 + y * 3) % 5 - 2);
   }
 
   /** Drag (or wheel) to scroll, with a little glide after a flick. */
@@ -156,11 +172,11 @@ export class ScrapbookScene extends Phaser.Scene {
     const bio = BIOS[e.character];
     const shade = this.add.rectangle(0, 0, width, height, COLORS.darkHex, 0.75).setOrigin(0).setInteractive();
     const artH = Math.min(260, height * 0.36);
-    const page = this.add.rectangle(0, 0, w, 10, COLORS.creamHex).setStrokeStyle(3, COLORS.darkHex).setOrigin(0.5, 0);
+    const page = this.add.rectangle(0, 0, w, 10, LOOK.calm ? 0xf8f1e0 : COLORS.creamHex).setStrokeStyle(LOOK.calm ? 0 : 3, COLORS.darkHex).setOrigin(0.5, 0);
     let poseIndex = 0;
     const img = this.add.image(0, 20 + artH, e.poses[0].key).setOrigin(0.5, 1);
     const fit = () => {
-      img.setTexture(e.poses[poseIndex].key);
+      img.setTexture(LOOK.calm && met ? castTexture(this, e.poses[poseIndex].key) : e.poses[poseIndex].key);
       img.setScale(Math.min((w - 40) / img.width, artH / img.height));
       if (!met) img.setTintFill(COLORS.darkHex);
     };
@@ -191,8 +207,8 @@ export class ScrapbookScene extends Phaser.Scene {
       show();
       parts.push(counter, arrow(-w / 2 + 34, '‹', -1), arrow(w / 2 - 34, '›', 1));
     }
-    const closeY = footY + (e.poses.length > 1 ? 70 : 40);
-    const closeBtn = makeButton(this, 0, closeY, 'CLOSE', () => dismiss(), true, { fontSize: 18 });
+    const closeY = footY + (e.poses.length > 1 ? 70 : 40) + (LOOK.calm ? 10 : 0);
+    const closeBtn = makeButton(this, 0, closeY, LOOK.calm ? 'Close' : 'CLOSE', () => dismiss(), true, { fontSize: 18 });
     parts.push(closeBtn);
     const pageH = closeY + 40;
     page.setSize(w, pageH);
