@@ -4,7 +4,7 @@ import { COLORS, FONTS } from './theme';
 import {
   ART_SCALE, BURNER_KEY, DRINKS, dishTextureKey, FLAME_KEY, garnishKey, kitchenArt, POT_KEY, twistKey,
 } from './dishArt';
-import type { GarnishKind, TWIST_ART, TwistKind } from './dishTwists';
+import { FACES, type GarnishKind, type TWIST_ART, type TwistKind } from './dishTwists';
 import { servingFor } from './dishes';
 import { play } from './sound';
 
@@ -215,14 +215,18 @@ export class Kitchen {
     });
   }
 
-  /** Top of the food in a dish drawing, in art px from the image's centre, read off its pixels once. */
-  private foodTop(food: Phaser.GameObjects.Image): number {
-    const key = food.texture.key;
+  /**
+   * Top of the food in a dish drawing, in art px from the image's centre, read
+   * off its pixels once. `at` measures around another column than the middle.
+   */
+  private foodTop(food: Phaser.GameObjects.Image, at = 0): number {
+    const texture = food.texture.key;
+    const key = `${texture}@${at}`;
     let top = FOOD_TOPS.get(key);
     if (top === undefined) {
       top = 0;
       for (let y = 0; y < food.height; y += 2) {
-        if ([-12, 0, 12].filter((dx) => (this.scene.textures.getPixelAlpha(food.width / 2 + dx, y, key) ?? 0) > 200).length > 1) {
+        if ([-12, 0, 12].filter((dx) => (this.scene.textures.getPixelAlpha(food.width / 2 + at + dx, y, texture) ?? 0) > 200).length > 1) {
           top = y - food.height / 2;
           break;
         }
@@ -253,7 +257,10 @@ export class Kitchen {
     };
 
     if (garnish) {
-      const img = scene.add.image(twist === 'eyes' ? 13 * A : 5 * A, top + 9 * A, garnishKey(garnish)).setOrigin(0.5, 0.95).setScale(0.85, 0);
+      const face = FACES.has(garnish);
+      const x = face || twist === 'eyes' ? 13 * A : 5 * A;
+      const y = face ? Math.min(food.y + this.foodTop(food, x), top + 12 * A) + 4 * A : top + 9 * A;
+      const img = scene.add.image(x, y, garnishKey(garnish)).setOrigin(0.5, 0.95).setScale(0.85, 0);
       dish.addAt(img, 0); // behind the food, so it comes out of it
       acts.push(() => {
         scene.tweens.add({ targets: img, scaleY: 0.85, duration: 260, ease: 'Back.Out' });
@@ -289,8 +296,16 @@ export class Kitchen {
       case 'float':
         acts.push(() => {
           const all = [...dish.list] as Phaser.GameObjects.Image[];
-          for (const o of all) scene.tweens.add({ targets: o, y: o.y - 13 * A, duration: 420, ease: 'Back.Out' });
-          scene.time.delayedCall(430, () => { if (dish.active) loop(dish, { y: dish.y + 4 * this.layout.scale }, 460); });
+          // its shadow stays behind on the counter, so the gap reads as height
+          const shadow = scene.add.ellipse(0, food.y + 22 * A, 52 * A, 9 * A, COLORS.darkHex, 0.28);
+          dish.addAt(shadow, 0);
+          loop(shadow, { scale: 0.82 }, 460);
+          for (const o of all) {
+            scene.tweens.add({
+              targets: o, y: o.y - 15 * A, duration: 420, ease: 'Back.Out',
+              onComplete: () => { if (o.active) loop(o, { y: o.y + 4 * A }, 460); },
+            });
+          }
         });
         break;
       case 'wobble':
@@ -302,7 +317,7 @@ export class Kitchen {
       case 'glow':
         acts.push(() => {
           const pulse = scene.tweens.addCounter({
-            from: 0, to: 1, duration: 420, yoyo: true, repeat: -1,
+            from: 0.45, to: 1, duration: 520, yoyo: true, repeat: -1,
             onUpdate: (t) => {
               if (!food.active) return void pulse.stop();
               const v = t.getValue() ?? 0;

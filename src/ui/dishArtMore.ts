@@ -14,7 +14,29 @@ const GLASS = (fill: string, top: number) => `${shadow(11)}<path d="M-10 -18 L-7
 const each = <T,>(list: readonly T[], draw: (t: T, i: number) => string) => list.map(draw).join('');
 const leaf = (x: number, y: number, r: number, s = 1) => `<path d="M0 0 q4 -7 10 -5 q0 7 -10 5z" fill="#6aa84a" ${sw(1.1)} transform="translate(${x} ${y}) rotate(${r}) scale(${s})"/>`;
 
+/** A bowl of something hot: its colour, and what floats in it. */
+const soup = (fill: string, bits: string) => `<ellipse cx="2" cy="15" rx="22" ry="5" fill="#26221e" opacity=".18"/><ellipse cx="0" cy="13" rx="22" ry="5.5" fill="#fffdf6" ${SW}/>
+  <path d="M-20 -3 q0 17 20 17 q20 0 20 -17 z" fill="#fffdf6" ${SW}/><path d="M-17 4 q17 6 34 0" stroke="#3fa8a1" stroke-width="1.3" fill="none"/>
+  <ellipse cx="0" cy="-3" rx="20" ry="5.5" fill="${fill}" ${SW}/>${bits}
+  <path d="M-6 -12 q-3 -4 0 -8 q3 -4 0 -8 M5 -12 q3 -4 0 -7" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85"/>`;
+
 export const MORE_DISHES = {
+  peaSoup: soup('#8dbb4f', `<path d="M-10 -4 q5 -3 9 0 q4 3 9 0" stroke="#f3f6d8" stroke-width="1.700" fill="none" stroke-linecap="round"/>${each([[-13, -2.500], [4, -1], [13, -3.500], [0, -5.500]], ([x, y]) => `<circle cx="${x}" cy="${y}" r="1.600" fill="#5d8f2c"/>`)}`),
+  chowder: soup('#f6e6bd', `${each([[-9, -4.500], [5, -1.500], [11, -5]], ([x, y]) => `<rect x="${x - 2.500}" y="${y - 1.500}" width="5" height="3" rx="1" fill="#e7b75c" ${sw(0.8)}/>`)}<path d="M-3 -5 l3 1 M-13 -1.500 l2 .8 M1 -.5 l-2 -1 M13 -1.500 l2 -.8" stroke="#5d8f2c" stroke-width="1.600" stroke-linecap="round"/>`),
+  curry: soup('#e9a32c', `${each([[-9, -4], [2, -1.500], [10, -4.500]], ([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.400" ry="2" fill="#b3621c" ${sw(0.9)}/>`)}${leaf(-1, -5, -12, 0.65)}`),
+  stew: soup('#8a4a22', `<rect x="-12" y="-6" width="5" height="3.400" rx="1" fill="#ee8a35" ${sw(0.9)}/><rect x="6" y="-4.500" width="5" height="3.400" rx="1" fill="#ee8a35" ${sw(0.9)}/><ellipse cx="0" cy="-2" rx="3.600" ry="2" fill="#f0d9a0" ${sw(0.9)}/><circle cx="-6" cy="-1" r="1.500" fill="#6dbb4f"/><circle cx="3" cy="-6" r="1.500" fill="#6dbb4f"/>`),
+  broth: soup('#edc77c', `<path d="M-14 -3 q4 -3 7 0 t7 0 t7 0 t6 -1 M-9 -6 q4 -2 7 0 t7 0" stroke="#fff6d8" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="9" cy="-1" r="1.600" fill="#ee8a35"/><circle cx="-3" cy="-1" r="1.600" fill="#ee8a35"/><path d="M12 -5 l2 .6 M-12 -.5 l2 .6" stroke="#5d8f2c" stroke-width="1.600" stroke-linecap="round"/>`),
+  rice: `${BOWL('#3fa8a1')}<path d="M-22 -3 q1 -8 9 -9 q4 -8 14 -7 q9 0 12 7 q8 1 9 9 q-22 6 -44 0z" fill="#fffaf0" ${SW}/>
+    <path d="M-13 -6 l2 -1 M-6 -11 l2 .6 M0 -6 l2 -1 M5 -13 l2 1 M8 -7 l2 .6 M14 -4 l2 -.8 M-3 -15 l2 -.6 M-8 -3 l2 .5" stroke="#d6c8a8" stroke-width="1.500" stroke-linecap="round"/>
+    <path d="M10 -9 L25 -29 M14 -7 L31 -25" stroke="#26221e" stroke-width="3.600" stroke-linecap="round"/><path d="M10 -9 L25 -29 M14 -7 L31 -25" stroke="#c98f4c" stroke-width="1.700" stroke-linecap="round"/>`,
+  shrimp: `${PLATE}
+    ${each([[-15, 1, -8], [14, 1, 8], [0, 5, 0]], ([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M9 -9 l7 -5 l-1 6 l5 2 l-8 3z" fill="#e2603a" ${sw(1.400)}/>
+      <path d="M11 -9 q3 14 -9 15 q-13 0 -12 -12 q2 -10 12 -8 q-6 4 -4 9 q3 4 6 0 q2 -2 1 -5z" fill="#f4977a" ${SW}/><path d="M-9 -2 l5 -.5 M-6 4 l4 -3.500 M1 6 l0 -4 M8 3 l-3 -3" ${sw(1.100)}/><path d="M-3 -13 q-8 -5 -13 -2" fill="none" ${sw(1.100)}/><circle cx="-2" cy="-10.500" r="1.100" fill="#26221e"/></g>`)}
+    <path d="M18 14 a6 6 0 0 1 12 -1z" fill="#f4d23a" ${sw(1.2)}/>`,
+  shellfish: `${PLATE}
+    ${each([[-16, 5, -24], [15, 5, 22], [0, -2, 0]], ([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-12 -1 q2 -13 12 -13 q10 0 12 13z" fill="#4b5f86" ${SW}/><path d="M-9 -2 q2 -8 9 -8.500 q7 .5 9 8.500z" fill="#dfe6ee"/>
+      <ellipse cx="0" cy="-3" rx="6" ry="3.600" fill="#f0a24c" ${sw(1.200)}/><path d="M-13 -1 q13 -4 26 0 q-3 9 -13 9 q-10 0 -13 -9z" fill="#5f76a2" ${SW}/><path d="M-7 3 q7 3 14 0" stroke="#a9b9d4" stroke-width="1.500" fill="none" stroke-linecap="round"/></g>`)}
+    ${leaf(-4, 13, 0, 0.8)}`,
   hotdog: `${PLATE}
     <path d="M-25 4 q-1 -9 8 -9 h34 q9 0 8 9z" fill="#d99848" ${SW}/>
     <rect x="-29" y="-7" width="58" height="10" rx="5" fill="#b5432f" ${SW}/>

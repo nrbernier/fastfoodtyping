@@ -11,11 +11,16 @@ export const GARNISH = {
   fishtail: `<path d="M-6 2 q4 -8 3 -14 q-10 -2 -12 -14 q9 -1 15 6 q6 -7 15 -6 q-2 12 -12 14 q-1 6 3 14z" fill="#7faebb" ${SW}/><path d="M-8 -21 q4 5 6 8 M8 -21 q-4 5 -6 8" stroke="#26221e" stroke-width="1.200" fill="none"/>`,
   claw: `<path d="M-5 2 v-10 h8 v10z" fill="#d8502f" ${SW}/><path d="M-9 -8 q-7 -14 5 -22 q-1 7 2 10 l7 -8 q9 14 -2 21 q-7 3 -12 -1z" fill="#e2603a" ${SW}/><path d="M-6 -13 q-1 -5 2 -8" stroke="#ffb797" stroke-width="2" fill="none" stroke-linecap="round"/>`,
   cactus: `<path d="M-6 2 v-23 q0 -7 6 -7 q6 0 6 7 v23z M-6 -7 h-5 q-4 0 -4 -4 v-5 q3 -3 5 0 v4 h4 M6 -10 h5 q4 0 4 -4 v-4 q-3 -3 -5 0 v3 h-4" fill="#5fa65a" ${SW}/><path d="M-2 -22 v18 M2 -22 v18" stroke="#d6efc2" stroke-width="1.200" stroke-dasharray="1.500 3"/><circle cx="0" cy="-28" r="2.600" fill="#ef9db2" ${sw(1)}/>`,
-  horn: `<path d="M-6 2 L2 -30 L8 2z" fill="#fff4dc" ${SW}/><path d="M-4.500 -4 l11 -2 M-3 -11 l8 -2 M-1 -18 l5 -1.500" stroke="#ef9db2" stroke-width="2.200" stroke-linecap="round"/>`,
+  unicorn: `<path d="M-3.500 -17 L2 -36 L6 -17z" fill="#f6cf45" ${sw(1.6)}/><path d="M-2.500 -21 l6.500 -2 M-.5 -27 l4 -1.500" stroke="#c98a26" stroke-width="1.500" stroke-linecap="round"/>
+    <path d="M-12 -9 l-1 -13 l8 6 M13 -9 l2 -13 l-8 6" fill="#fffdf6" ${SW}/><path d="M-13 1 q-2 -18 14 -19 q15 1 13 19z" fill="#fffdf6" ${SW}/>
+    <path d="M-1 -18 q-8 -1 -12 6 q-5 5 -3 13 q5 0 5 -5 q5 -1 4 -6 q6 -2 6 -8z" fill="#ef9db2" ${sw(1.5)}/><circle cx="1" cy="-7" r="1.600" fill="#26221e"/><circle cx="10" cy="-7" r="1.600" fill="#26221e"/><path d="M4 -2 q2 1.500 4 0" fill="none" ${sw(1.2)}/>`,
+  bull: `<path d="M-9 -12 q-9 0 -10 -13 q5 6 12 5z M9 -12 q9 0 10 -13 q-5 6 -12 5z" fill="#f5ead0" ${SW}/><path d="M-13 1 q-1 -18 13 -18 q14 0 13 18z" fill="#8a5a36" ${SW}/><path d="M-6 -16 q6 7 12 0 q-1 -5 -6 -5 q-5 0 -6 5z" fill="#5f3a1f"/>
+    <circle cx="-5" cy="-8" r="1.600" fill="#fff"/><circle cx="5" cy="-8" r="1.600" fill="#fff"/><circle cx="-5" cy="-8" r=".9" fill="#26221e"/><circle cx="5" cy="-8" r=".9" fill="#26221e"/><path d="M-7 1 q0 -5 7 -5 q7 0 7 5z" fill="#d9a98a" ${sw(1.3)}/>`,
   ears: ear('#c98a52', '#f3cfae'),
   greyEars: ear('#a9a7a0', '#ecd9d2'),
   stripes: `<path d="M-13 2 q-2 -20 13 -22 q15 2 13 22z M-11 -14 l-3 -11 l9 5 M11 -14 l3 -11 l-9 5" fill="#fffdf6" ${SW}/><path d="M-13 -5 l7 -2 M13 -5 l-7 -2 M-10 -13 l6 1 M10 -13 l-6 1 M0 -20 v6 M-4 -19 l1 4 M4 -19 l-1 4" stroke="#26221e" stroke-width="2.200" stroke-linecap="round"/><circle cx="-4" cy="-6" r="1.500" fill="#26221e"/><circle cx="4" cy="-6" r="1.500" fill="#26221e"/>`,
-  feather: `<path d="M-11 2 q-9 -15 -4 -26 q10 5 13 24z M11 2 q9 -15 4 -26 q-10 5 -13 24z" fill="#d8743f" ${SW}/><path d="M-6 2 q-6 -20 6 -33 q12 13 6 33z" fill="#e9ab3f" ${SW}/><path d="M0 -24 V0 M0 -15 l-4 -4 M0 -15 l4 -4 M0 -8 l-5 -4 M0 -8 l5 -4" ${sw(1.200)} fill="none"/>`,
+  bird: `<path d="M-3 -23 q-5 -5 -3 -10 q5 2 5 7 q0 -6 5 -8 q3 5 -1 10z" fill="#c9412f" ${sw(1.5)}/><path d="M-13 1 q-3 -25 13 -25 q15 0 13 25z" fill="#e0913f" ${SW}/><path d="M-7 1 q-1 -9 7 -10 q8 1 7 10z" fill="#fbe3b4"/>
+    <circle cx="-5" cy="-15" r="3.200" fill="#fff" ${sw(1)}/><circle cx="6" cy="-15" r="3.200" fill="#fff" ${sw(1)}/><circle cx="-4.500" cy="-14.500" r="1.400" fill="#26221e"/><circle cx="6.500" cy="-14.500" r="1.400" fill="#26221e"/><path d="M-3.500 -11 h8 l-4 6z" fill="#f6cf45" ${sw(1.3)}/>`,
   snake: `<path d="M-6 2 q-6 -10 2 -15 q8 -5 0 -10" fill="none" stroke="#26221e" stroke-width="9.500" stroke-linecap="round"/><path d="M-6 2 q-6 -10 2 -15 q8 -5 0 -10" fill="none" stroke="#6fae5c" stroke-width="6" stroke-linecap="round"/><path d="M-9 -23 q0 -7 7 -7 q8 0 11 5 q-2 6 -10 6 q-7 1 -8 -4z" fill="#6fae5c" ${SW}/><circle cx="0" cy="-26" r="1.400" fill="#26221e"/><path d="M9 -24 h5 l3 -2 M14 -24 l3 2" stroke="#d63b2a" stroke-width="1.500" fill="none" stroke-linecap="round"/>`,
   mushroom: `<path d="M-5 2 q1 -8 0 -13 h10 q-1 5 0 13z" fill="#fdf1dc" ${SW}/><path d="M-16 -10 q0 -18 16 -18 q16 0 16 18 q-16 5 -32 0z" fill="#c9412f" ${SW}/><g fill="#fffdf6"><circle cx="-7" cy="-17" r="3"/><circle cx="4" cy="-22" r="2.600"/><circle cx="9" cy="-13" r="2.400"/></g>`,
   leaves: `<path d="M0 2 q-15 -6 -16 -22 q14 0 16 14 q-4 -14 1 -25 q9 10 3 25 q3 -12 14 -13 q0 15 -14 21z" fill="#6aa84a" ${SW}/><path d="M-11 -15 q8 5 11 15 M1 -24 v18 M13 -14 q-8 4 -11 14" stroke="#3f7a2c" stroke-width="1.300" fill="none"/>`,
@@ -34,7 +39,9 @@ export const GARNISH = {
   umbrella: `<path d="M0 2 V-24" stroke="#26221e" stroke-width="2.400" stroke-linecap="round"/><path d="M-18 -13 q2 -15 18 -16 q16 1 18 16 q-4 -3 -7 0 q-4 -3 -7 0 q-4 -3 -8 0 q-3 -3 -7 0 q-4 -3 -7 0z" fill="#3f9d9a" ${SW}/><path d="M0 -29 q-6 6 -7 15 M0 -29 q6 6 7 15" fill="none" ${sw(1.200)}/>`,
 } as const;
 export type GarnishKind = keyof typeof GARNISH;
-export const GARNISH_VIEWBOX: [number, number, number, number] = [-20, -36, 40, 40];
+/** Creatures looking out of the dish: they sit to the side and higher, so their face shows. */
+export const FACES: ReadonlySet<GarnishKind> = new Set(['ears', 'greyEars', 'stripes', 'unicorn', 'bull', 'bird']);
+export const GARNISH_VIEWBOX: [number, number, number, number] = [-20, -40, 40, 44];
 
 /** How the preparation shows. The first four are drawn, the rest only change colour, size or motion. */
 export const TWIST_ART = {
