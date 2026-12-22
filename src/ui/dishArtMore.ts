@@ -45,11 +45,13 @@ export const MORE_DISHES = {
     <path d="M-26 2.5 q26 5 52 0 v3 q0 7 -8 7.5 h-36 q-8 -.5 -8 -7.5z" fill="#e9b264" ${SW}/>
     <path d="M-20 8.5 h13" stroke="#fff0cf" stroke-width="2" stroke-linecap="round" opacity=".8"/>`,
   pizza: `${PLATE}
-    <path d="M-23 -9 Q0 -24 23 -9 L3 13 q-3 2 -5 0z" fill="#f6cf57" ${SW}/>
-    <path d="M-23 -9 Q0 -24 23 -9 q3 -4 0 -7 Q0 -31 -23 -16 q-3 3 0 7z" fill="#d18f45" ${SW}/>
-    <path d="M-16 -17.5 Q-5 -23 5 -22.5" fill="none" stroke="#f1c98a" stroke-width="2" stroke-linecap="round"/>
-    ${each([[-9, -8, 4.3], [8, -9, 4.3], [0, 2, 3.8]], ([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.8}" fill="#c9412f" ${sw(1.2)}/>`)}
-    <path d="M-2 -13 q2 -2 4 0 M9 -2 q2 0 2 2 M-9 -1 q-2 1 -1 3" stroke="#4f8a32" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
+    <path d="M-27 7 L20 11 v4.500 L-26 10.500 q-3 -1 -1 -3.500z" fill="#d18f45" ${SW}/>
+    <path d="M-27 7 L9 -10 Q24 -4 20 11z" fill="#f6cf57" ${SW}/>
+    <path d="M-12 9 q1 4 3 4 q2 0 2 -3.500 M3 10 q.5 5 2.500 5 q2 0 2.500 -4.500" fill="#f6cf57" ${sw(1.300)}/>
+    ${each([[-11, 3.500, 4.300], [4, -3, 4.300], [6, 6, 4.300], [13, 0.500, 3]], ([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.56}" fill="#c9412f" ${sw(1.200)}/>`)}
+    <path d="M-3 1 q2 -1.500 4 -.5 M-3 6.500 q2 1 3 0 M10 -5 q2 0 2 1" stroke="#4f8a32" stroke-width="1.800" fill="none" stroke-linecap="round"/>
+    <path d="M7 -11 q4 -4 9 -1 q14 7 12 24 q-1 5 -5 4.500 q-4 -.5 -3.500 -5 Q21 -1 9 -6 q-4 -2 -2 -5z" fill="#d99a4e" ${SW}/>
+    <path d="M14 -9.500 q9 5 10 14" fill="none" stroke="#f6d49a" stroke-width="2.200" stroke-linecap="round"/>`,
   taco: `${PLATE}
     <path d="M-20 7 q-1 -25 24 -25 q21 1 21 25z" fill="#d99c33" ${SW}/>
     <path d="M-23 3 q-2 -4 1 -6 q-1 -5 3 -6 q0 -5 5 -5 q1 -5 6 -4 q3 -4 7 -1 q5 -2 7 2 q5 0 5 5 q5 2 3 6 q3 3 0 7z" fill="#7cc35a" ${sw(1.3)}/>
