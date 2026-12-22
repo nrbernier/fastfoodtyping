@@ -40,8 +40,8 @@ export interface KitchenLayout {
 /** Drawing units → screen px for the pot (84 units wide) and dishes (80 units wide). */
 const POT_UNITS_PX = 1.5;
 const DISH_UNITS_PX = 1.2;
-/** Lifts the drawings so plates rest on the lane line (their plate is 20 units below centre), in art px. */
-const PLATE_LIFT = -6 * ART_SCALE;
+/** Lifts the drawings so plates rest on the lane line (their plate is 18 units below centre), in art px. */
+const PLATE_LIFT = -4 * ART_SCALE;
 const FOOD_TOPS = new Map<string, number>();
 
 /**
@@ -297,7 +297,7 @@ export class Kitchen {
         acts.push(() => {
           const all = [...dish.list] as Phaser.GameObjects.Image[];
           // its shadow stays behind on the counter, so the gap reads as height
-          const shadow = scene.add.ellipse(0, food.y + 22 * A, 52 * A, 9 * A, COLORS.darkHex, 0.28);
+          const shadow = scene.add.ellipse(0, food.y + 20 * A, 52 * A, 9 * A, COLORS.darkHex, 0.28);
           dish.addAt(shadow, 0);
           loop(shadow, { scale: 0.82 }, 460);
           for (const o of all) {

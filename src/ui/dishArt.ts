@@ -2,7 +2,7 @@ import { MORE_DISHES } from './dishArtMore';
 import { GARNISH, GARNISH_VIEWBOX, TWIST_ART, TWIST_VIEWBOX, type GarnishKind } from './dishTwists';
 
 // Dish, drink and pot drawings as SVG markup. BootScene rasterizes
-// each into a texture. Dishes are drawn centred on (0,0) in a -40 -36 80 56
+// each into a texture. Dishes are drawn centred on (0,0) in a -40 -36 80 60
 // box, with the plate or base around y = 12.
 
 const INK = '#26221e';
@@ -109,7 +109,7 @@ const BASIC_DISHES = {
     <path d="M-18 -5 q2 10 18 10 q16 0 18 -10 a18 3.6 0 0 1 -36 0z" fill="#e3f0f2" fill-opacity=".92" ${SW}/>
     <path d="M-13 -1 q1 3 5 4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
     <path d="M-6 -23 q-3 -4 2 -5 q2 -4 5 -1 q4 -1 4 3 q2 3 -2 4 q-5 1 -9 -1z" fill="#fffdf6" ${sw(1.3)}/>
-    <circle cx="1" cy="-30" r="3.2" fill="#d63b2a" ${sw(1.2)}/><path d="M1 -33 q2 -4 6 -5" stroke="#4f8a32" stroke-width="1.2" fill="none"/>
+    <circle cx="1" cy="-30" r="3.2" fill="#d63b2a" ${sw(1.2)}/><path d="M1 -33 q1 -2 5 -1.500" stroke="#4f8a32" stroke-width="1.2" fill="none"/>
     <path d="M10 -15 l8 -14 l3 1.5 l-8 14z" fill="#e9c27e" ${sw(1.1)}/>`,
   // Malt or shake
   shake: `${CIRCLE_SHADOW(14)}
@@ -173,7 +173,7 @@ export function svgDocument(markup: string, viewBox: [number, number, number, nu
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox.join(' ')}" width="${w * scale}" height="${h * scale}">${markup}</svg>`;
 }
 
-export const DISH_VIEWBOX: [number, number, number, number] = [-40, -36, 80, 56];
+export const DISH_VIEWBOX: [number, number, number, number] = [-40, -36, 80, 60];
 
 /** Texture key and SVG document for every kitchen drawing, rendered at 3px per unit. */
 export function kitchenArt(): Array<{ key: string; svg: string }> {

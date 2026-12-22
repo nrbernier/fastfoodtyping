@@ -1,5 +1,5 @@
 // More of the menu, drawn like the dishes in dishArt.ts: centred on (0,0) in a
-// -40 -36 80 56 box with the plate around y = 12.
+// -40 -36 80 60 box with the plate around y = 12.
 const sw = (w: number) => `stroke="#26221e" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 const SW = sw(1.8);
 const PLATE = `<ellipse cx="2" cy="14" rx="32" ry="8" fill="#26221e" opacity=".18"/>
@@ -30,7 +30,7 @@ export const MORE_DISHES = {
     <path d="M-13 -6 l2 -1 M-6 -11 l2 .6 M0 -6 l2 -1 M5 -13 l2 1 M8 -7 l2 .6 M14 -4 l2 -.8 M-3 -15 l2 -.6 M-8 -3 l2 .5" stroke="#d6c8a8" stroke-width="1.500" stroke-linecap="round"/>
     <path d="M10 -9 L25 -29 M14 -7 L31 -25" stroke="#26221e" stroke-width="3.600" stroke-linecap="round"/><path d="M10 -9 L25 -29 M14 -7 L31 -25" stroke="#c98f4c" stroke-width="1.700" stroke-linecap="round"/>`,
   shrimp: `${PLATE}
-    ${each([[-15, 1, -8], [14, 1, 8], [0, 5, 0]], ([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M9 -9 l7 -5 l-1 6 l5 2 l-8 3z" fill="#e2603a" ${sw(1.400)}/>
+    ${each([[-15, 3, -6], [10, 4, 4]], ([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(1.15)"><path d="M9 -9 l7 -5 l-1 6 l5 2 l-8 3z" fill="#e2603a" ${sw(1.400)}/>
       <path d="M11 -9 q3 14 -9 15 q-13 0 -12 -12 q2 -10 12 -8 q-6 4 -4 9 q3 4 6 0 q2 -2 1 -5z" fill="#f4977a" ${SW}/><path d="M-9 -2 l5 -.5 M-6 4 l4 -3.500 M1 6 l0 -4 M8 3 l-3 -3" ${sw(1.100)}/><path d="M-3 -13 q-8 -5 -13 -2" fill="none" ${sw(1.100)}/><circle cx="-2" cy="-10.500" r="1.100" fill="#26221e"/></g>`)}
     <path d="M18 14 a6 6 0 0 1 12 -1z" fill="#f4d23a" ${sw(1.2)}/>`,
   shellfish: `${PLATE}
@@ -60,10 +60,11 @@ export const MORE_DISHES = {
     <path d="M-20 3 q3 -9 11 -10" fill="none" stroke="#fff0c0" stroke-width="2.2" stroke-linecap="round"/>
     <g fill="#c98a26"><circle cx="-6" cy="2" r="1"/><circle cx="4" cy="-2" r="1"/><circle cx="8" cy="6" r="1"/><circle cx="-13" cy="8" r="1"/></g>`,
   steak: `${PLATE}
-    <path d="M-23 5 q-3 -11 9 -13 q10 -5 21 -3 q15 1 15 10 q-1 9 -14 10 q-7 4 -17 2 q-12 1 -14 -6z" fill="#f0d3b4" ${SW}/>
-    <path d="M-19 4 q-2 -7 7 -8.5 q9 -4 18 -2.5 q11 1 11 6.5 q-1 6 -11 7 q-6 3 -14 1 q-9 1 -11 -3.5z" fill="#7d3c22"/>
-    <path d="M-12 -3 l6 8 M-4 -6 l8 11 M5 -6 l7 9" stroke="#4a2010" stroke-width="2" stroke-linecap="round"/>
-    <path d="M-3 -2 l8 -1 l1.5 3.5 l-8 1z" fill="#f7e27a" ${sw(1.1)}/>${leaf(18, 11, 0, 0.9)}`,
+    <ellipse cx="1" cy="13" rx="24" ry="4" fill="#26221e" opacity=".16"/>
+    <path d="M-25 7 q-2 -10 10 -11.500 q11 -4 22 -2 q16 1 16 9 q-1 8 -15 9 q-8 3 -18 1.500 q-13 .5 -15 -6z" fill="#f0d3b4" ${SW}/>
+    <path d="M-21 6 q-1 -6 8 -7.300 q9 -3 19 -1.700 q12 .8 12 5.500 q-1 5 -12 6 q-7 2 -15 .8 q-10 .7 -12 -3.300z" fill="#7d3c22"/>
+    <path d="M-13 .5 l6 7 M-5 -2 l8 9.500 M5 -2.500 l7 8" stroke="#4a2010" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-4 0 l8 -1 l1.500 3.500 l-8 1z" fill="#f7e27a" ${sw(1.1)}/>${leaf(18, 13, 0, 0.9)}`,
   chicken: `${PLATE}
     ${each([[9, 1, 28], [-8, 3, -4]], ([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})">
       <path d="M8 2 l10 3 q1 -4 4 -2 q3 2 0 4 q2 3 -1 4 q-3 1 -4 -3 l-10 -2z" fill="#fff6e4" ${sw(1.4)}/>
@@ -100,16 +101,18 @@ export const MORE_DISHES = {
   cookie: `${PLATE}
     ${each([[-10, 6], [11, 6], [0, -2]], ([x, y]) => `<g transform="translate(${x} ${y})"><path d="M-15 0 v3 q15 8 30 0 v-3z" fill="#b9762f" ${sw(1.4)}/><ellipse rx="15" ry="6" fill="#dba45a" ${sw(1.6)}/><g fill="#5a2f17"><ellipse cx="-7" cy="-1" rx="2.200" ry="1.3"/><ellipse cx="1" cy="-3" rx="2" ry="1.200"/><ellipse cx="7" cy="0" rx="2.200" ry="1.300"/><ellipse cx="-1" cy="2" rx="2" ry="1.200"/></g></g>`)}`,
   cake: `${PLATE}
-    <path d="M-19 -12 L18 -17 V6 L-19 12z" fill="#f3dcae" ${SW}/>
-    <path d="M-19 -1.500 L18 -7 v4 L-19 2.500z" fill="#c9412f"/>
-    <path d="M18 -17 l6 5 v21 l-6 -3z" fill="#fbe6e6" ${SW}/>
-    <path d="M-19 -12 L18 -17 l6 5 L-12 -7 q0 4 -3 3 q-3 0 -4 -8z" fill="#fff4f0" ${SW}/>
-    <path d="M-19 -12 L18 -17 V6 L-19 12z" fill="none" ${SW}/>
-    <circle cx="6" cy="-18" r="4" fill="#d63b2a" ${sw(1.3)}/><path d="M6 -22 q1 -4 5 -5" stroke="#4f8a32" stroke-width="1.4" fill="none"/>`,
+    <ellipse cx="1" cy="12.5" rx="23" ry="4" fill="#26221e" opacity=".16"/>
+    <path d="M-22 -4 L19 -11 V7 L-22 13z" fill="#f3dcae" ${SW}/>
+    <path d="M-22 3.500 L19 -3 v4 L-22 7.500z" fill="#c9412f"/>
+    <path d="M-22 -4 L19 -11 v4 q-3 3 -5 .8 q-2 4 -5 1.700 q-3 3 -6 .8 q-2 4 -5.500 1.500 q-3 3 -6 .5 q-3 4 -6 1.200 q-4 2.500 -7.500 -1z" fill="#fff4f0" ${sw(1.400)}/>
+    <path d="M-22 -4 L8 -22 q11 3 11 11z" fill="#fff4f0" ${SW}/><path d="M-22 -4 L19 -11 V7 L-22 13z" fill="none" ${SW}/>
+    <path d="M-6 -9 L6 -16" stroke="#f0cfc6" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="9" cy="-19" r="4.200" fill="#d63b2a" ${sw(1.300)}/><path d="M9 -23 q1 -4 5 -5" stroke="#4f8a32" stroke-width="1.400" fill="none" stroke-linecap="round"/><path d="M7 -20 q.5 -1.500 2 -1.700" stroke="#ffb0a0" stroke-width="1.300" fill="none" stroke-linecap="round"/>`,
   croissant: `${PLATE}
-    <path d="M-28 8 q-2 -9 8 -14 q9 -11 20 -11 q12 0 20 11 q10 5 8 14 q-4 5 -10 0 q-2 -4 -6 -4 q-12 -4 -24 0 q-4 0 -6 4 q-6 5 -10 0z" fill="#d99440" ${SW}/>
-    <path d="M-19 -6 q6 4 7 11 M-9 -14 q5 7 4 17 M9 -14 q-5 7 -4 17 M19 -6 q-6 4 -7 11" fill="none" ${sw(1.5)}/>
-    <path d="M-4 -12 q4 -2 8 0 M-14 -7 q2 -3 4 -3.500" fill="none" stroke="#ffe0a8" stroke-width="2.2" stroke-linecap="round"/>`,
+    <ellipse cx="1" cy="12.5" rx="25" ry="4.5" fill="#26221e" opacity=".16"/>
+    <path d="M-27 11 q-5 -6 2 -11 q5 -5 11 -6 q6 -7 14 -7 q9 0 14 7 q7 1 11 6 q7 5 2 11 q-5 3 -10 -1 q-3 -3 -8 -2 q-9 2 -18 0 q-5 -1 -8 2 q-5 4 -10 1z" fill="#d99440" ${SW}/>
+    <path d="M-22 -1 q5 4 6 10 M-11 -7 q4 7 3 15.500 M11 -7 q-4 7 -3 15.500 M22 -1 q-5 4 -6 10" fill="none" ${sw(1.5)}/>
+    <path d="M-5 -8 q5 -3 10 0 M-16 -2 q1 -2 3 -2.500 M15 -3 q2 .5 3 2" fill="none" stroke="#ffe0a8" stroke-width="2.200" stroke-linecap="round"/>`,
   toast: `${PLATE}
     <g transform="rotate(8 8 0)"><path d="M-5 9 v-19 q-5 -3 -2 -7 q3 -4 14 -4 q12 0 14 4 q3 4 -2 7 v19z" fill="#b87431" ${SW}/></g>
     <path d="M-20 10 v-19 q-5 -3 -2 -7 q3 -4 14 -4 q12 0 14 4 q3 4 -2 7 v19 q-12 3 -24 0z" fill="#c4813a" ${SW}/>
@@ -129,9 +132,10 @@ export const MORE_DISHES = {
     <circle cx="0" cy="-23" r="9" fill="#fff4dc" ${SW}/><path d="M-5 -24 q1 -4 5 -5" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/>
     <circle cx="2" cy="-32" r="2.800" fill="#d63b2a" ${sw(1.1)}/>`,
   popsicle: `${PLATE}
-    <g transform="rotate(-24)"><rect x="-3" y="5" width="6" height="14" rx="3" fill="#ecc98c" ${sw(1.5)}/>
-    <path d="M-11 8 v-27 q0 -11 11 -11 q11 0 11 11 v27 q-11 3 -22 0z" fill="#ee7f62" ${SW}/><path d="M-11 -6 h22 v14 q-11 3 -22 0z" fill="#f6cf57"/><path d="M-11 8 v-27 q0 -11 11 -11 q11 0 11 11 v27 q-11 3 -22 0z" fill="none" ${SW}/>
-    <path d="M-5 -18 v20 M4 -18 v20" stroke="#fff" stroke-width="2.200" stroke-linecap="round" opacity=".55"/></g>`,
+    <ellipse cx="1" cy="13" rx="24" ry="4" fill="#26221e" opacity=".16"/>
+    <g transform="rotate(-7 0 5)"><rect x="8" y="2" width="21" height="6" rx="3" fill="#ecc98c" ${sw(1.5)}/><path d="M22 4 h3" stroke="#c39a58" stroke-width="1.300" stroke-linecap="round"/>
+    <path d="M13 -4 h-29 q-13 0 -13 9 q0 8.500 13 8.500 h29 q2 -8.500 0 -17.500z" fill="#ee7f62" ${SW}/><path d="M13 -4 h-17 v17.500 h17 q2 -8.500 0 -17.500z" fill="#f6cf57"/><path d="M13 -4 h-29 q-13 0 -13 9 q0 8.500 13 8.500 h29 q2 -8.500 0 -17.500z" fill="none" ${SW}/>
+    <path d="M-19 1 h26 M-19 8 h26" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/></g>`,
   salad: `${BOWL('#6aa84a')}
     <path d="M-23 -3 q-3 -6 3 -8 q-1 -7 6 -7 q2 -6 8 -4 q4 -5 9 -1 q6 -2 8 4 q7 0 7 6 q5 2 3 8 q-22 6 -44 2z" fill="#7cc35a" ${SW}/>
     <path d="M-15 -8 q4 -4 7 -1 M0 -16 q4 0 5 4 M13 -9 q-3 -4 -7 -3" fill="none" stroke="#4f8a32" stroke-width="1.500" stroke-linecap="round"/>
@@ -162,14 +166,17 @@ export const MORE_DISHES = {
     <path d="M-23 -1 L13 -17 q9 3 11 11 L-23 1z" fill="#fbe08a" ${SW}/><path d="M-23 0 L24 -6 V9 L-23 13z" fill="#f2c14e" ${SW}/>
     <g fill="#d79f2c" ${sw(1)}><circle cx="-10" cy="6" r="3"/><circle cx="3" cy="1.500" r="2.200"/><circle cx="14" cy="4" r="3.400"/><ellipse cx="8" cy="-9.500" rx="3" ry="1.600"/></g>`,
   greens: `${PLATE}
-    ${each([[-20, 5, -14], [-13, 0, 6], [-19, -4, -2]], ([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M19 -5 q7 -5 9 -3 M19 -3 q8 0 9 3 M19 -4 h9" stroke="#4f8a32" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M-4 0 q8 -8 23 -8 q4 4 0 8 q-12 4 -23 0z" fill="#ee8a35" ${sw(1.500)}/><path d="M4 -4 l2 2 M10 -6 l1 3" stroke="#b85f17" stroke-width="1.200"/></g>`)}
-    ${each([[12, 9], [17, 8], [22, 9], [14, 5], [19, 5], [16, 2], [10, 12], [18, 12]], ([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#6dbb4f" ${sw(1)}/>`)}`,
+    <path d="M-10 8 l-1 -9 l-7 -6 h22 l-6 6 l-1 9z" fill="#b5d98a" ${sw(1.600)}/>
+    ${[4.900, 3.200].map((r, k) => each([[-17, -9], [3, -9], [-14, -16], [0, -16], [-7, -19], [-7, -10]], ([x, y]) => `<circle cx="${x}" cy="${y}" r="${r + 2.400}" fill="${k ? '#5fa24a' : '#26221e'}"/>`)).join('')}
+    <path d="M-19 -11 q1 -3 4 -3 M-10 -20 q2 -2.500 5 -1.500 M-1 -14 q2 -2.500 5 -1 M-10 -11 q2 -2.500 5 -1" stroke="#a9d687" stroke-width="1.700" fill="none" stroke-linecap="round"/>
+    ${each([[12, 3], [18, 1], [24, 4], [15, -1], [21, -1], [10, 8], [16, 7], [22, 8], [28, 8], [19, 4]], ([x, y]) => `<circle cx="${x}" cy="${y}" r="3.300" fill="#8ccf5f" ${sw(1.100)}/>`)}
+    ${each([[0, 4.500, 5], [-3, 11, -2]], ([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M4 -1 q4 -5 8 -4 M4 0 q5 -1 8 1 M4 1 q4 2 6 4" stroke="#4f8a32" stroke-width="2.200" fill="none" stroke-linecap="round"/><path d="M-26 1.500 q12 -6 27 -5.500 q6 1 5 4.500 q0 4 -6 4 q-14 1 -26 -3z" fill="#ee8a35" ${sw(1.600)}/><path d="M-4 -3.500 l1 3 M-12 -2 l1 2.500 M-1 4 l0 -2" stroke="#b85f17" stroke-width="1.300" stroke-linecap="round"/></g>`)}`,
   flan: `${PLATE}
     <path d="M-19 11 q3 -20 6 -22 h26 q3 2 6 22 q-19 5 -38 0z" fill="#f3cf7c" ${SW}/>
     <path d="M-14 -11 q0 -4 14 -4 q14 0 14 4 q2 6 2 10 q-3 4 -5 0 q-1 -4 -4 -2 q-1 9 -4 8 q-3 0 -3 -7 q-3 -3 -5 0 q-1 5 -4 4 q-3 -1 -2 -5 q-3 -2 -3 -8z" fill="#8f4a17" ${sw(1.400)}/>
     <ellipse cy="-11.500" rx="10" ry="2" fill="#c07a34"/><path d="M-13 7 q1 -5 2 -7" stroke="#fff2cc" stroke-width="2.200" fill="none" stroke-linecap="round"/>`,
   skewers: `${PLATE}
-    ${each([[0, -7], [2, 4]], ([x, y]) => `<g transform="translate(${x} ${y}) rotate(-7)"><path d="M-33 0 H33" stroke="#26221e" stroke-width="3.200" stroke-linecap="round"/><path d="M-33 0 H33" stroke="#e0bf88" stroke-width="1.400" stroke-linecap="round"/>
+    ${each([[0, -1, 5], [1, 9, -4]], ([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-33 0 H33" stroke="#26221e" stroke-width="3.200" stroke-linecap="round"/><path d="M-33 0 H33" stroke="#e0bf88" stroke-width="1.400" stroke-linecap="round"/>
       ${each(['#8a4524', '#d8402f', '#8a4524', '#7cc35a', '#8a4524'], (c, i) => `<rect x="${-23 + i * 9.200}" y="-5" width="9" height="10" rx="2.600" fill="${c}" ${sw(1.400)}/><path d="M${-20.500 + i * 9.200} -2.500 h3" stroke="#fff" stroke-width="1.400" stroke-linecap="round" opacity=".5"/>`)}</g>`)}`,
   sushi: `<path d="M-28 13 h60 l-3 5 h-54z" fill="#26221e" opacity=".18"/><path d="M-31 8 h62 v5 h-62z" fill="#c98f4c" ${SW}/><path d="M-24 13 v4 h6 v-4 M18 13 v4 h6 v-4" fill="#a9702f" ${sw(1.400)}/>
     ${each([-19, 19], (x) => `<g transform="translate(${x} 0)"><path d="M-9 8 v-10 q9 -4 18 0 v10z" fill="#2f4a3c" ${SW}/><ellipse cy="-3" rx="9" ry="4.200" fill="#fffdf6" ${sw(1.500)}/><ellipse cy="-3" rx="4" ry="1.900" fill="${x < 0 ? '#ee8a62' : '#7cc35a'}"/></g>`)}
@@ -183,9 +190,10 @@ export const MORE_DISHES = {
     <rect x="-10" y="-3" width="20" height="11" fill="#fffdf6" ${sw(1.300)}/><circle cx="0" cy="2.500" r="3.200" fill="#d8402f"/><path d="M-2 -1 q2 -2 4 0" stroke="#4f8a32" stroke-width="1.500" fill="none"/>
     <rect x="-4.500" y="-31" width="9" height="8" rx="1.500" fill="#fffdf6" ${sw(1.500)}/>`,
   pretzel: `${PLATE}
-    ${each([['#26221e', 9.500], ['#b8692a', 6.200]], ([c, w]) => `<path d="M-7 9 Q12 -2 17 -9 Q19 -18 10 -18 Q2 -17 0 -8 Q-2 -17 -10 -18 Q-19 -18 -17 -9 Q-12 -2 7 9" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`)}
-    <path d="M-15 -14 q3 -3 6 -2 M8 -16 q4 -1 6 2" stroke="#ecb06c" stroke-width="1.800" fill="none" stroke-linecap="round"/>
-    <g fill="#fffdf6"><circle cx="-16" cy="-8" r="1.200"/><circle cx="-9" cy="-1" r="1.200"/><circle cx="16" cy="-8" r="1.200"/><circle cx="9" cy="0" r="1.200"/><circle cx="0" cy="4" r="1.200"/><circle cx="4" cy="-14" r="1.200"/><circle cx="-4" cy="-14" r="1.200"/></g>`,
+    <ellipse cx="1" cy="12" rx="24" ry="4.5" fill="#26221e" opacity=".16"/>
+    ${each([['#26221e', 9], ['#b8692a', 5.700]], ([c, w]) => `<path d="M-9 11.500 Q14 6 21 0 Q25 -6.500 13 -7 Q3 -6.500 0 1 Q-3 -6.500 -13 -7 Q-25 -6.500 -21 0 Q-14 6 9 11.500" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`)}
+    <path d="M-19 -4.500 q3 -2.500 7 -2 M11 -6.500 q5 -.5 8 2" stroke="#ecb06c" stroke-width="1.700" fill="none" stroke-linecap="round"/>
+    <g fill="#fffdf6"><circle cx="-19" cy="1.500" r="1.200"/><circle cx="-11" cy="6" r="1.200"/><circle cx="19" cy="1.500" r="1.200"/><circle cx="11" cy="6" r="1.200"/><circle cx="0" cy="9" r="1.200"/><circle cx="5" cy="-4" r="1.200"/><circle cx="-5" cy="-4" r="1.200"/></g>`,
   casserole: `${shadow(28)}
     <path d="M-26 0 h-6 q-3 0 -3 3 q0 3 3 3 h7 M26 0 h6 q3 0 3 3 q0 3 -3 3 h-7" fill="#3f9d9a" ${SW}/>
     <path d="M-27 -3 q0 17 9 18 h36 q9 -1 9 -18z" fill="#3f9d9a" ${SW}/><path d="M-21 5 q1 5 4 6" stroke="#bfe3dd" stroke-width="2.200" fill="none" stroke-linecap="round"/>
@@ -201,12 +209,14 @@ export const MORE_DISHES = {
   sausages: `${PLATE}
     <path d="M-24 9 q-3 -8 6 -9 q2 -6 9 -4 q8 -5 13 0 q8 -2 9 4 q12 0 10 9 q-23 6 -47 0z" fill="#efe2a8" ${sw(1.500)}/><path d="M-18 5 q5 -4 8 0 t8 0 t8 0 t8 0" fill="none" stroke="#c9b35f" stroke-width="1.300"/>
     ${each([[-3, -7, -10], [3, 1, 6]], ([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-20 -3 q19 6 40 0 q5 0 4 4 q0 5 -5 5 q-19 6 -38 0 q-5 0 -5 -5 q0 -4 4 -4z" fill="#a8492c" ${SW}/><path d="M-12 1 l3 4 M-3 2 l3 4 M7 2 l3 4" stroke="#6b2614" stroke-width="1.700" stroke-linecap="round"/></g>`)}`,
-  eggcup: `${shadow(13)}
+  eggcup: `${shadow(13)}<ellipse cx="25" cy="15" rx="7" ry="2" fill="#26221e" opacity=".18"/>
     <path d="M-9 15 q0 -4 6 -5 v-3 h6 v3 q6 1 6 5z" fill="#3f9d9a" ${SW}/>
     <path d="M-11 -6 q-6 -22 11 -23 q17 1 11 23z" fill="#fdeedb" ${SW}/><path d="M-6 -16 q1 -6 5 -8" stroke="#fff" stroke-width="2.400" fill="none" stroke-linecap="round"/>
     <path d="M-14 -7 h28 q0 14 -14 15 q-14 -1 -14 -15z" fill="#56b0a9" ${SW}/><path d="M-10 -3 q1 5 4 7" stroke="#d3efea" stroke-width="2" fill="none" stroke-linecap="round"/>
-    <g transform="translate(22 10)"><path d="M-7 -14 l5 -2 l7 18 l-5 2z" fill="#e2a95e" ${sw(1.300)}/></g>`,
+    <g transform="translate(21 11)"><path d="M-7 -14 l5 -2 l7 18 l-5 2z" fill="#e2a95e" ${sw(1.300)}/></g>`,
   loaf: `${PLATE}
-    <g transform="rotate(-14)"><path d="M-30 4 q-2 -11 9 -12 h42 q11 1 9 12 q-2 8 -11 8 h-38 q-9 0 -11 -8z" fill="#d18f45" ${SW}/>
-    ${each([-17, -5, 7, 19], (x) => `<path d="M${x} 1 q1 -7 6 -8" stroke="#8f5319" stroke-width="4.200" stroke-linecap="round" fill="none"/><path d="M${x} 1 q1 -7 6 -8" stroke="#f6dda6" stroke-width="2.200" stroke-linecap="round" fill="none"/>`)}</g>`,
+    <ellipse cx="1" cy="13" rx="29" ry="4.5" fill="#26221e" opacity=".16"/>
+    <g transform="rotate(-4 0 5)"><path d="M-32 6 q-1 -11 10 -11.500 h44 q11 .5 10 11.500 q-1 7 -10 7 h-44 q-9 0 -10 -7z" fill="#d18f45" ${SW}/>
+    ${each([-20, -8, 4, 16], (x) => `<path d="M${x} 4 q1 -7 6 -8" stroke="#8f5319" stroke-width="4.200" stroke-linecap="round" fill="none"/><path d="M${x} 4 q1 -7 6 -8" stroke="#f6dda6" stroke-width="2.200" stroke-linecap="round" fill="none"/>`)}
+    <path d="M-25 9 q22 3 48 0" stroke="#a9682a" stroke-width="1.500" fill="none" stroke-linecap="round" opacity=".6"/></g>`,
 } as const;
