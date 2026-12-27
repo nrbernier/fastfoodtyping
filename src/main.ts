@@ -7,6 +7,7 @@ import { ResultsScene } from './ui/scenes/ResultsScene';
 import { ScrapbookScene } from './ui/scenes/ScrapbookScene';
 import { TestLabScene } from './ui/scenes/TestLabScene';
 import { keepSharp, sharpScale } from './ui/sharp';
+import { startOffline } from './offline';
 
 // Keep the canvas exactly the size of the *visual* viewport so the mobile
 // keyboard never covers gameplay (interactive-widget=resizes-content helps,
@@ -28,6 +29,7 @@ const game = new Phaser.Game({
   scene: [BootScene, TitleScene, ShiftSelectScene, GameScene, ResultsScene, ScrapbookScene, TestLabScene],
 });
 keepSharp(game, app);
+startOffline();
 
 // Dev-only handle so browser scripts can jump straight to a scene.
 if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;

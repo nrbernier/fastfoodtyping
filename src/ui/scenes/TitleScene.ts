@@ -7,9 +7,13 @@ import { COLORS, FONTS, makeButton, makeStarburst } from '../theme';
 import { applyPaperGrain } from '../texture';
 import { LOOK } from '../look';
 import { castTexture, paintLedge, paintWall, scriptTitle } from '../calmArt';
+import { GAME_VERSION, updater } from '../../offline';
+import { BUSY, updateLabel, updateStatus } from '../../offline/updater';
 import { PLACEHOLDER_KEY, TITLE_LINEUP, TITLE_LINEUP_WIDE } from '../assets';
 
 export class TitleScene extends Phaser.Scene {
+  private idleTimer?: number;
+
   constructor() {
     super('title');
   }
@@ -104,17 +108,21 @@ export class TitleScene extends Phaser.Scene {
     makeButton(this, mid, y, 'Start shift', () => this.scene.start('shiftselect'), true, { width: w });
     makeButton(this, mid, y + gap, !overtimeUnlocked ? 'Overtime (locked)' : best ? `Overtime, best ${formatMoney(best)}` : 'Overtime',
       () => this.scene.start('game', { config: OVERTIME }), overtimeUnlocked, { width: w, quiet: true, fontSize: 18 });
-    makeButton(this, mid, y + gap * 2, 'Scrapbook', () => this.scene.start('scrapbook'), true, { width: w, quiet: true, fontSize: 18 });
+    // A fourth row for updates, or beside the scrapbook on a phone held sideways.
+    const sideBySide = Boolean(updater) && ledgeY - (y + gap * 3 + 23) < 80 && width >= w * 2 + 36;
+    const rows = updater && !sideBySide ? 3 : 2;
+    const shift = sideBySide ? w / 2 + 6 : 0;
+    makeButton(this, mid - shift, y + gap * 2, 'Scrapbook', () => this.scene.start('scrapbook'), true, { width: w, quiet: true, fontSize: 18 });
 
     // The regulars fill what is left between the buttons and the counter.
-    const room = ledgeY - (y + gap * 2 + 23) - 18;
+    const room = ledgeY - (y + gap * rows + 23) - 18;
     const lineup = width >= 700 ? TITLE_LINEUP_WIDE : TITLE_LINEUP;
     const imgs = lineup.map((pose) => {
       const key = this.textures.exists(pose) ? castTexture(this, pose) : PLACEHOLDER_KEY;
       return this.add.image(0, ledgeY + 8, key).setOrigin(0.5, 1);
     });
     const ratio = imgs.reduce((sum, i) => sum + i.width / i.height, 0);
-    const h = Math.min(room, 260, (width - 16) / ratio);
+    const h = Math.min(Math.max(room, 0), 260, (width - 16) / ratio);
     let x = mid - (h * ratio) / 2;
     imgs.forEach((img, i) => {
       img.setScale(h / img.height);
@@ -123,6 +131,50 @@ export class TitleScene extends Phaser.Scene {
       this.tweens.add({ targets: img, y: ledgeY + 4, duration: 1600 + i * 170, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     });
     paintLedge(this, width, ledgeY, ledgeH);
+    this.buildUpdateOption(mid + shift, y + gap * rows, w, ledgeY + ledgeH * 0.76);
+  }
+
+  /** "Load latest version", and a line on the counter saying where things stand. */
+  private buildUpdateOption(x: number, y: number, w: number, statusY: number) {
+    if (!updater) return;
+    const u = updater;
+    const status = this.add.text(this.scale.width / 2, statusY, '', {
+      fontFamily: FONTS.sans, fontSize: '14px', color: COLORS.dark,
+    }).setOrigin(0.5);
+    let btn: Phaser.GameObjects.Container | null = null;
+    const draw = () => {
+      btn?.destroy();
+      const { phase } = u.state;
+      btn = makeButton(this, x, y, updateLabel(u.state), () => void u.loadLatest(() => this.scene.isActive()), !BUSY.has(phase), {
+        width: w, quiet: phase !== 'waiting', fontSize: 18,
+      });
+      status.setText(updateStatus(u.state, GAME_VERSION));
+      this.idleLoop(BUSY.has(phase));
+    };
+    draw();
+    const stop = u.subscribe(draw);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      stop();
+      this.idleLoop(false);
+    });
+  }
+
+  /**
+   * Draw only a few frames a second while looking for an update. Browsers treat
+   * that request as low priority, and a game drawing flat out can hold it back
+   * for the best part of a minute.
+   */
+  private idleLoop(on: boolean) {
+    if (on === Boolean(this.idleTimer)) return;
+    const { loop } = this.game;
+    if (on) {
+      loop.sleep();
+      this.idleTimer = window.setInterval(() => loop.tick(), 150);
+    } else {
+      window.clearInterval(this.idleTimer);
+      this.idleTimer = undefined;
+      loop.wake();
+    }
   }
 
   /**

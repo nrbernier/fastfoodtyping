@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -7,11 +8,25 @@ import { VitePWA } from 'vite-plugin-pwa';
 const base = process.env.VITE_BASE ?? '/fastfoodtyping/';
 const preview = Boolean(process.env.VITE_PREVIEW_BRANCH);
 
+// The commit's date, not the build's: the site is rebuilt for every branch push,
+// and an unchanged game must not look like a new version.
+function commitDate(): string {
+  try {
+    return execSync('git log -1 --format=%cI', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return '';
+  }
+}
+
 export default defineConfig({
   base,
+  define: { __GAME_VERSION__: JSON.stringify(commitDate()) },
   plugins: [
     !preview && VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits until the player loads it from the title menu or
+      // closes the game; src/offline registers the worker and handles both.
+      registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['apple-touch-icon.png', 'favicon-32.png'],
       manifest: {
         name: 'Short-Order Hero',
